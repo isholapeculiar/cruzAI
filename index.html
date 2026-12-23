@@ -1,0 +1,1717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101114">
+  <title>cruzAI</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101114;
+      --sidebar: #17181d;
+      --panel: #1d1f25;
+      --panel-hover: #262831;
+      --border: #2b2d35;
+      --text: #f3f3f5;
+      --muted: #a1a3ad;
+      --accent: #a78bfa;
+      --accent-strong: #8b5cf6;
+      --danger: #f87171;
+      --user-bubble: #29243a;
+      --assistant-bubble: #1b1d23;
+      --shadow: 0 12px 36px rgba(0,0,0,.25);
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overflow: hidden;
+    }
+    button, input, textarea { font: inherit; }
+    button { color: inherit; }
+    .app { display: flex; width: 100%; height: 100dvh; min-height: 0; }
+    .sidebar {
+      width: 292px; min-width: 292px; background: var(--sidebar);
+      border-right: 1px solid var(--border); display: flex; flex-direction: column;
+      padding: 18px 13px 14px; gap: 16px; z-index: 5;
+      transition: transform .22s ease;
+    }
+    .brand-row { display:flex; align-items:center; justify-content:space-between; padding: 2px 5px 5px; }
+    .brand { display:flex; align-items:center; gap:10px; font-weight:750; letter-spacing:-.5px; font-size:19px; }
+    .brand-mark {
+      width:32px;height:32px;border-radius:11px;display:grid;place-items:center;
+      background:linear-gradient(145deg,#b9a1ff,#7654d8);color:#171222;font-weight:900;
+      box-shadow:0 5px 18px rgba(139,92,246,.24);
+    }
+    .icon-btn, .new-chat, .side-action, .send-btn, .mobile-menu, .close-sidebar {
+      border:0; cursor:pointer; transition:background .16s ease, transform .16s ease;
+    }
+    .icon-btn { width:34px;height:34px;border-radius:9px;background:transparent;color:var(--muted);font-size:18px; }
+    .icon-btn:hover, .side-action:hover { background:var(--panel-hover); color:var(--text); }
+    .new-chat {
+      width:100%; display:flex; align-items:center; gap:10px; text-align:left;
+      border:1px solid #3a344b; background:#24202f; padding:12px 13px; border-radius:12px;
+      font-weight:650; font-size:14px;
+    }
+    .new-chat:hover { background:#30283f; border-color:#51416e; }
+    .new-chat .plus { font-size:21px; line-height:16px; color:#c4b5fd; }
+    .usage-button { width:100%;display:flex;align-items:center;gap:10px;text-align:left;border:1px solid transparent;background:transparent;padding:10px 12px;border-radius:10px;color:var(--muted);font-size:13px;cursor:pointer; }
+    .usage-button:hover { background:var(--panel-hover);color:var(--text); }
+    .usage-button .usage-icon { font-size:16px;color:#c4b5fd;width:19px;text-align:center; }
+    .usage-backdrop { position:fixed;inset:0;background:rgba(0,0,0,.68);z-index:45;display:none;align-items:center;justify-content:center;padding:18px; }
+    .usage-backdrop.open { display:flex; }
+    .usage-panel { width:min(720px,100%);max-height:min(85vh,760px);overflow:auto;background:#1d1f25;border:1px solid #3a3c46;border-radius:17px;padding:22px;box-shadow:var(--shadow); }
+    .usage-head { display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px; }
+    .usage-head h2 { margin:0;font-size:19px; }
+    .usage-head p { margin:6px 0 0;color:var(--muted);font-size:12px;line-height:1.5; }
+    .usage-close { border:0;background:transparent;color:var(--muted);font-size:23px;cursor:pointer;line-height:1; }
+    .usage-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px; }
+    .usage-card { background:#15171c;border:1px solid var(--border);border-radius:12px;padding:15px;min-width:0; }
+    .usage-card h3 { margin:0 0 10px;font-size:12px;color:var(--muted);font-weight:650; }
+    .usage-number { font-size:25px;font-weight:750;letter-spacing:-.7px;overflow-wrap:anywhere; }
+    .usage-sub { margin-top:6px;color:var(--muted);font-size:11px;line-height:1.55; }
+    .usage-note { margin-top:14px;padding:12px;border:1px solid #403653;background:#211d2c;border-radius:10px;color:#d7cafa;font-size:11px;line-height:1.6; }
+    .usage-actions { display:flex;justify-content:flex-end;gap:8px;margin-top:16px; }
+    .usage-action-btn { border:1px solid var(--border);background:#292b33;color:var(--text);border-radius:9px;padding:9px 12px;font-size:12px;cursor:pointer; }
+    .usage-action-btn.primary { background:var(--accent-strong);border-color:var(--accent-strong); }
+    @media (max-width:560px) { .usage-grid { grid-template-columns:1fr; }.usage-panel { padding:17px; } }
+
+    .auth-screen { position:fixed;inset:0;z-index:1001;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(12,13,17,.96); }
+    .auth-card { width:min(430px,100%);background:#1b1d23;border:1px solid #343641;border-radius:18px;padding:28px;box-shadow:var(--shadow); }
+    .auth-brand { display:flex;align-items:center;gap:12px;margin-bottom:22px;font-size:21px;font-weight:800; }
+    .auth-brand img { width:48px;height:38px;object-fit:contain;background:#fff;border-radius:9px; }
+    .auth-card h1 { margin:0 0 7px;font-size:23px; }
+    .auth-card p { color:var(--muted);font-size:13px;line-height:1.55;margin:0 0 18px; }
+    .auth-field { display:block;margin:12px 0;color:#c9cad2;font-size:12px;font-weight:650; }
+    .auth-field[hidden] { display:none !important; }
+    .auth-field input { display:block;width:100%;margin-top:7px;padding:12px 13px;border-radius:10px;border:1px solid #393b46;background:#111318;color:#fff;outline:none; }
+    .auth-field input:focus { border-color:#8b5cf6;box-shadow:0 0 0 3px rgba(139,92,246,.13); }
+    .auth-submit { width:100%;border:0;border-radius:10px;background:#8b5cf6;color:white;font-weight:750;padding:12px;cursor:pointer;margin-top:8px; }
+    .auth-switch { width:100%;border:0;background:transparent;color:#c4b5fd;padding:13px 5px 0;cursor:pointer;font-size:12px; }
+    .auth-error { color:#fca5a5;font-size:12px;line-height:1.5;min-height:18px;margin-top:9px; }
+    .account-footer { display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap; }
+    .account-email { min-width:0;overflow-wrap:anywhere; }
+    .logout-button { border:1px solid var(--border);background:#24262d;color:#ddd;border-radius:8px;padding:7px 9px;font-size:11px;cursor:pointer; }
+    .plan-chip { color:#d8ccff;background:#2b2540;border:1px solid #44365f;padding:3px 7px;border-radius:20px;font-size:10px;text-transform:uppercase;letter-spacing:.5px; }
+    .admin-users { margin-top:18px;border-top:1px solid var(--border);padding-top:14px; }
+    .admin-user-row { display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:12px; }
+    .admin-user-row select { background:#15171c;color:#eee;border:1px solid var(--border);border-radius:7px;padding:6px; }
+    .admin-user-row select { background:#15171c;color:#eee;border:1px solid var(--border);border-radius:7px;padding:6px; }
+    .admin-account-card { border:1px solid var(--border);border-radius:12px;padding:12px;margin:10px 0;background:rgba(255,255,255,.025); }
+    .admin-account-head { display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap; }
+    .admin-account-name { font-size:13px;font-weight:650;overflow-wrap:anywhere; }
+    .admin-account-meta { font-size:11px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere; }
+    .admin-account-metrics { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px; }
+    .admin-metric { border:1px solid var(--border);border-radius:8px;padding:9px;min-width:0; }
+    .admin-metric strong { display:block;font-size:12px;overflow-wrap:anywhere; }
+    .admin-metric span { display:block;color:var(--muted);font-size:10px;margin-top:4px; }
+    .admin-account-controls { display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:10px; }
+    .admin-account-controls select { background:#15171c;color:#eee;border:1px solid var(--border);border-radius:7px;padding:7px; }
+    .admin-plan-overview { border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:14px; }
+    .admin-plan-line { padding:9px 0;border-bottom:1px solid var(--border);font-size:12px; }
+    .admin-plan-line:last-child { border-bottom:0; }
+    @media(max-width:560px) { .admin-account-metrics { grid-template-columns:1fr 1fr; } }
+    #startupScreen {
+      position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;
+      align-items:center;justify-content:center;gap:18px;background:#fff;color:#171717;
+      transition:opacity 1s ease,visibility 1s ease;
+    }
+    #startupScreen.is-hidden { opacity:0;visibility:hidden;pointer-events:none; }
+    .startup-logo { width:min(300px,68vw);height:auto;object-fit:contain; }
+    .startup-label { font-size:13px;font-weight:700;letter-spacing:.18em;text-transform:uppercase; }
+    .startup-loader { width:34px;height:3px;border-radius:9px;background:#e7e7e7;overflow:hidden; }
+    .startup-loader::after { content:"";display:block;width:45%;height:100%;background:#111;border-radius:9px;animation:startupProgress 1.1s ease-in-out infinite; }
+    @keyframes startupProgress { from { transform:translateX(-110%); } to { transform:translateX(240%); } }
+    .brand-mark { background:#fff;color:#171222;overflow:hidden;padding:1px; }
+    .brand-mark img { width:100%;height:100%;object-fit:contain;display:block;border-radius:10px;background:#fff; }
+    .welcome-mark { background:#fff;overflow:hidden;padding:0;border-radius:12px; }
+    .welcome-mark img { width:100%;height:100%;object-fit:contain;display:block;border-radius:12px;background:#fff; }
+    .history-head { display:flex;align-items:center;justify-content:space-between;padding:2px 7px 0; }
+    .section-label { color:var(--muted);font-size:11px;font-weight:750;letter-spacing:1.15px;text-transform:uppercase; }
+    .history-search { position:relative; }
+    .history-search input {
+      width:100%; background:#202127; color:var(--text); border:1px solid var(--border);
+      border-radius:10px; outline:none; padding:10px 12px 10px 35px; font-size:13px;
+    }
+    .history-search input:focus { border-color:#7660a8; box-shadow:0 0 0 3px rgba(167,139,250,.10); }
+    .search-symbol { position:absolute;left:12px;top:8px;color:var(--muted);font-size:16px;pointer-events:none; }
+    .conversation-list { flex:1; min-height:0; overflow-y:auto; display:flex;flex-direction:column;gap:4px;padding-right:2px; }
+    .conversation-item {
+      display:flex;align-items:center;gap:5px;min-width:0;padding:9px 7px 9px 10px;
+      border:1px solid transparent;border-radius:10px;cursor:pointer;background:transparent;
+    }
+    .conversation-item:hover { background:var(--panel-hover); }
+    .conversation-item.active { background:#282432;border-color:#3b344b; }
+    .conversation-main { min-width:0;flex:1;text-align:left;background:none;border:0;padding:0;cursor:pointer; }
+    .conversation-title { display:block;font-size:13px;font-weight:560;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+    .conversation-meta { display:block;margin-top:4px;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+    .conversation-menu { flex-shrink:0; opacity:.45; }
+    .conversation-item:hover .conversation-menu, .conversation-item.active .conversation-menu { opacity:1; }
+    .empty-history { color:var(--muted);font-size:12px;line-height:1.55;padding:12px 9px; }
+    .sidebar-bottom { border-top:1px solid var(--border);padding:12px 5px 0;color:var(--muted);font-size:11px;line-height:1.5; }
+    .main { flex:1; min-width:0;display:flex;flex-direction:column;position:relative; }
+    .topbar { height:62px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 25px;border-bottom:1px solid rgba(43,45,53,.75); }
+    .topbar-left { display:flex;align-items:center;gap:12px;min-width:0; }
+    .mobile-menu, .close-sidebar { display:none;background:transparent;color:var(--muted);font-size:20px;padding:6px;border-radius:8px; }
+    .page-title { font-size:14px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+    .status { display:flex;align-items:center;gap:7px;color:var(--muted);font-size:11px; }
+    .status-dot { width:7px;height:7px;border-radius:50%;background:#55c78a;box-shadow:0 0 10px rgba(85,199,138,.35); }
+    .chat-scroll { flex:1;min-height:0;overflow-y:auto;scroll-behavior:smooth; }
+    .chat-content { width:min(850px,100%);margin:0 auto;padding:42px 28px 30px; }
+    .welcome { min-height:calc(100% - 30px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 10px 55px; }
+    .welcome-mark { width:96px;height:64px;flex:0 0 96px;border-radius:12px;display:block;background:#fff;color:#171222;box-shadow:none;margin-bottom:23px;padding:0; }
+    .welcome h1 { margin:0;font-size:clamp(27px,4vw,38px);letter-spacing:-1.25px;font-weight:760; }
+    .welcome p { max-width:480px;color:var(--muted);font-size:14px;line-height:1.7;margin:12px 0 0; }
+    .welcome-hint { margin-top:30px;color:#858794;font-size:12px; }
+    .messages { display:flex;flex-direction:column;gap:23px; }
+    .message { display:flex;gap:12px;align-items:flex-start;max-width:100%; }
+    .message.user { justify-content:flex-end; }
+    .avatar { width:36px;height:24px;flex:0 0 36px;border-radius:6px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff;color:#171717;font-size:12px;font-weight:800; }
+    .avatar img { width:100%;height:100%;display:block;object-fit:contain;background:#fff; }
+    .message.user .avatar { order:2;width:30px;height:30px;flex:0 0 30px;border-radius:10px;background:#34313e;color:#ddd6fe; }
+    .message-body { min-width:0;max-width:min(700px,calc(100% - 44px)); }
+    .message.user .message-body { order:1; }
+    .message-role { color:var(--muted);font-size:11px;font-weight:650;margin:1px 0 7px 2px; }
+    .message.user .message-role { text-align:right;margin-right:2px; }
+    .bubble { white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.68;font-size:14px;padding:13px 16px;border-radius:4px 15px 15px 15px;background:var(--assistant-bubble);border:1px solid #292b33; }
+    .message.user .bubble { background:var(--user-bubble);border-color:#403653;border-radius:15px 4px 15px 15px; }
+    .sources { margin-top:11px;padding:11px 12px;border:1px solid var(--border);border-radius:11px;background:#17191e; }
+    .sources-title { color:var(--muted);font-size:10px;font-weight:750;letter-spacing:.9px;text-transform:uppercase;margin-bottom:8px; }
+    .source-link { display:block;color:#c4b5fd;text-decoration:none;font-size:12px;line-height:1.5;padding:4px 0;overflow-wrap:anywhere; }
+    .source-link:hover { color:#e2d9ff;text-decoration:underline; }
+    .typing { display:flex;align-items:center;gap:5px;padding:5px 2px;color:var(--muted);font-size:12px; }
+    .typing span { width:5px;height:5px;border-radius:50%;background:#a78bfa;animation:pulse 1.1s infinite ease-in-out; }
+    .typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+    @keyframes pulse { 0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)} }
+    .message-image { display:block;max-width:min(100%,420px);max-height:360px;object-fit:contain;border-radius:11px;margin-top:10px;border:1px solid var(--border); }
+    .attachment-download,.attachment-share { display:inline-block;margin:7px 10px 0 0;color:#c4b5fd;font-size:11px;text-decoration:none; }
+    .attachment-download:hover,.attachment-share:hover { text-decoration:underline; }
+    .attachment-share { border:0;background:transparent;padding:0;cursor:pointer;font:inherit;color:#c4b5fd; }
+    .pending-image { display:flex;align-items:center;gap:10px;margin:8px 2px 4px;padding:8px;background:#17191e;border:1px solid var(--border);border-radius:10px;max-width:100%; }
+    .pending-image img { width:48px;height:48px;object-fit:cover;border-radius:7px; }
+    .pending-image span { min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:11px; }
+    .pending-image button { border:0;background:transparent;color:var(--muted);font-size:18px;cursor:pointer;padding:3px 7px; }
+    .composer-actions { display:flex;align-items:center;gap:7px; }
+    .tool-btn { border:1px solid #3a3c46;background:#252730;color:#d8d1eb;border-radius:9px;padding:8px 10px;font-size:11px;cursor:pointer; }
+    .tool-btn:hover:not(:disabled) { background:#34313f;border-color:#5c4c79; }
+    .tool-btn:disabled { opacity:.45;cursor:not-allowed; }
+    .composer-bottom-left { display:flex;align-items:center;gap:10px;min-width:0; }
+    .composer-wrap { flex-shrink:0;padding:12px 24px 20px;background:linear-gradient(180deg,rgba(16,17,20,0),var(--bg) 20%); }
+    .composer { width:min(850px,100%);margin:0 auto;border:1px solid #373943;background:#1c1e24;border-radius:17px;padding:12px 12px 10px;box-shadow:var(--shadow); }
+    .composer:focus-within { border-color:#6d5a98; }
+    .composer textarea { display:block;width:100%;resize:none;max-height:180px;min-height:27px;background:transparent;border:0;outline:0;color:var(--text);font-size:14px;line-height:1.6;padding:2px 4px; }
+    .composer textarea::placeholder { color:#858793; }
+    .composer-bottom { display:flex;align-items:center;justify-content:space-between;padding:7px 1px 0; }
+    .composer-note { color:#858793;font-size:10px; }
+    .send-btn { width:34px;height:34px;border-radius:11px;background:var(--accent-strong);color:white;font-size:17px;font-weight:700; }
+    .send-btn:hover:not(:disabled) { background:#9b7af5;transform:translateY(-1px); }
+    .send-btn:disabled { opacity:.4;cursor:not-allowed; }
+    .footer-note { width:min(850px,100%);margin:8px auto 0;text-align:center;color:#737580;font-size:10px; }
+    .toast { position:fixed;bottom:24px;left:50%;transform:translate(-50%,15px);opacity:0;pointer-events:none;z-index:30;background:#282a32;border:1px solid #41434e;color:var(--text);padding:10px 15px;border-radius:10px;font-size:12px;box-shadow:var(--shadow);transition:.2s;max-width:calc(100vw - 30px); }
+    .toast.show { opacity:1;transform:translate(-50%,0); }
+    .overlay { display:none; }
+    .modal-backdrop { position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:40;display:none;align-items:center;justify-content:center;padding:20px; }
+    .modal-backdrop.open { display:flex; }
+    .modal { width:min(410px,100%);background:#202127;border:1px solid #3a3c46;border-radius:16px;padding:20px;box-shadow:var(--shadow); }
+    .modal h2 { font-size:17px;margin:0 0 8px; }
+    .modal p { color:var(--muted);font-size:12px;line-height:1.6;margin:0 0 15px; }
+    .modal input { width:100%;background:#15161b;border:1px solid #41434e;border-radius:9px;padding:11px 12px;color:var(--text);outline:0;font-size:13px; }
+    .modal input:focus { border-color:var(--accent); }
+    .modal-actions { display:flex;justify-content:flex-end;gap:8px;margin-top:17px; }
+    .modal-btn { border:1px solid #41434e;background:#292b33;border-radius:9px;padding:9px 13px;font-size:12px;cursor:pointer; }
+    .modal-btn.primary { background:var(--accent-strong);border-color:var(--accent-strong); }
+    .modal-btn.danger { background:#7f292d;border-color:#9d3a40; }
+    .menu-pop { position:fixed;z-index:35;min-width:145px;background:#252730;border:1px solid #41434e;border-radius:10px;padding:5px;box-shadow:var(--shadow);display:none; }
+    .menu-pop.open { display:block; }
+    .menu-pop button { display:block;width:100%;text-align:left;border:0;background:transparent;border-radius:7px;padding:9px 10px;font-size:12px;cursor:pointer; }
+    .menu-pop button:hover { background:#353743; }
+    .menu-pop button.delete { color:#fca5a5; }
+    .error-text { color:#fca5a5;font-size:12px;line-height:1.5;margin-top:8px; }
+    @media (max-width: 760px) {
+      .sidebar { position:fixed;inset:0 auto 0 0;width:min(310px,86vw);min-width:0;transform:translateX(-105%);box-shadow:var(--shadow); }
+      .sidebar.open { transform:translateX(0); }
+      .close-sidebar { display:block; }
+      .overlay { position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:4; }
+      .overlay.show { display:block; }
+      .mobile-menu { display:block; }
+      .topbar { padding:0 14px;height:56px; }
+      .chat-content { padding:28px 16px 24px; }
+      .composer-wrap { padding:9px 12px 13px; }
+      .welcome { padding:28px 8px 45px; }
+      .status { font-size:10px; }
+    }
+    @media (max-width: 420px) {
+      .status-label { display:none; }
+      .message-body { max-width:calc(100% - 40px); }
+      .bubble { font-size:13px;padding:11px 13px; }
+      .composer-note { font-size:9px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="startupScreen" role="status" aria-live="polite">
+    <img class="startup-logo" src="/logo.png" alt="cruzAI logo">
+    <div class="startup-label">cruzAI</div>
+    <div class="startup-loader" aria-hidden="true"></div>
+  </div>
+  <section class="auth-screen" id="authScreen" hidden aria-label="cruzAI account access">
+    <form class="auth-card" id="authForm">
+      <div class="auth-brand"><img src="/logo.png" alt="cruzAI logo"><span>cruzAI</span></div>
+      <h1 id="authTitle">Sign in to cruzAI</h1>
+      <p id="authDescription">Sign in to access your conversations and account.</p>
+      <label class="auth-field" id="authNameWrap" hidden>Preferred name<input id="authName" type="text" maxlength="60" autocomplete="name" placeholder="What should cruzAI call you?"></label>
+      <label class="auth-field" id="adminSetupKeyWrap" hidden>Administrator setup key (first production account only)<input id="adminSetupKey" type="password" maxlength="200" autocomplete="off" placeholder="Provided privately by the site owner"></label>
+      <label class="auth-field">Email address<input id="authEmail" type="email" maxlength="254" required autocomplete="email" placeholder="you@example.com"></label>
+      <label class="auth-field">Password<input id="authPassword" type="password" minlength="10" maxlength="128" required autocomplete="current-password" placeholder="At least 10 characters"></label>
+      <button class="auth-submit" id="authSubmit" type="submit">Sign in</button>
+      <div class="auth-error" id="authError" role="alert"></div>
+      <button class="auth-switch" id="authSwitch" type="button">Create a new account</button>
+    </form>
+  </section>
+  <div class="app" id="mainApp">
+    <aside class="sidebar" id="sidebar" aria-label="Conversation sidebar">
+      <div class="brand-row">
+        <div class="brand"><div class="brand-mark"><img src="/logo.png" alt="cruzAI logo"></div><span>cruzAI</span></div>
+        <button class="close-sidebar" id="closeSidebar" aria-label="Close sidebar">×</button>
+      </div>
+      <button class="new-chat" id="newChatButton"><span class="plus">＋</span><span>New conversation</span></button>
+      <button class="usage-button" id="usageButton" type="button"><span class="usage-icon">▥</span><span>Usage dashboard</span></button>
+      <div class="history-head"><span class="section-label">Your conversations</span><button class="icon-btn" id="refreshHistory" title="Refresh conversations" aria-label="Refresh conversations">↻</button></div>
+      <div class="history-search"><span class="search-symbol">⌕</span><input id="historySearch" type="search" placeholder="Search conversations" maxlength="100" autocomplete="off"></div>
+      <div class="conversation-list" id="conversationList"><div class="empty-history">Your previous conversations will appear here.</div></div>
+      <div class="sidebar-bottom">
+        <div class="account-footer"><div class="account-email" id="accountEmail">Not signed in</div><span class="plan-chip" id="accountPlan">Free</span></div>
+        <div style="margin-top:9px"><button class="logout-button" id="logoutButton" type="button">Sign out</button></div>
+        <div style="margin-top:10px">Your conversations are saved locally in your cruzAI database.</div>
+      </div>
+    </aside>
+    <div class="overlay" id="sidebarOverlay"></div>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu" id="openSidebar" aria-label="Open sidebar">☰</button>
+          <div class="page-title" id="pageTitle">New conversation</div>
+        </div>
+        <div class="status"><span class="status-dot"></span><span class="status-label">cruzAI is ready</span></div>
+      </header>
+
+      <section class="chat-scroll" id="chatScroll" aria-live="polite">
+        <div class="chat-content" id="chatContent">
+          <div class="welcome" id="welcomePanel">
+            <div class="welcome-mark"><img src="/logo.png" alt="cruzAI logo"></div>
+            <h1>Welcome to cruzAI</h1>
+            <p>Your own social media advisor and personal AI assistant.</p>
+            <div class="welcome-hint">Start a conversation by typing a message below.</div>
+          </div>
+          <div class="messages" id="messages" hidden></div>
+        </div>
+      </section>
+
+      <div class="composer-wrap">
+        <form class="composer" id="chatForm">
+          <textarea id="messageInput" rows="1" maxlength="8000" placeholder="Message cruzAI..." aria-label="Message cruzAI"></textarea>
+          <div class="pending-image" id="pendingImagePreview" hidden>
+            <img id="pendingImageThumb" alt="Selected image preview">
+            <span id="pendingImageName"></span>
+            <button id="removePendingImage" type="button" aria-label="Remove selected image">×</button>
+          </div>
+          <input id="imageFileInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+          <input id="cameraFileInput" type="file" accept="image/png,image/jpeg,image/webp" capture="environment" hidden>
+          <div class="composer-bottom">
+            <div class="composer-bottom-left">
+              <div class="composer-actions">
+                <button class="tool-btn" id="attachImageButton" type="button" title="Choose an image from your device">＋ Image</button>
+                <button class="tool-btn" id="captureImageButton" type="button" title="Take a photo with your camera">Camera</button>
+                <button class="tool-btn" id="generateImageButton" type="button" title="Generate an image from your prompt">Create image</button>
+              </div>
+              <span class="composer-note">Enter to send · Shift + Enter for a new line</span>
+            </div>
+            <button class="send-btn" id="sendButton" type="submit" aria-label="Send message" disabled>↑</button>
+          </div>
+        </form>
+        <div class="footer-note">cruzAI can make mistakes. Check important information.</div>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+  <div class="menu-pop" id="conversationMenu" role="menu">
+    <button type="button" data-action="rename">Rename</button>
+    <button type="button" class="delete" data-action="delete">Delete</button>
+  </div>
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h2 id="modalTitle">Rename conversation</h2>
+      <p id="modalDescription">Choose a name that's easy to recognize.</p>
+      <input id="modalInput" type="text" maxlength="80" autocomplete="off">
+      <div class="modal-actions">
+        <button class="modal-btn" id="modalCancel" type="button">Cancel</button>
+        <button class="modal-btn primary" id="modalConfirm" type="button">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="usage-backdrop" id="usageBackdrop" role="dialog" aria-modal="true" aria-labelledby="usageTitle">
+    <section class="usage-panel">
+      <div class="usage-head">
+        <div>
+          <h2 id="usageTitle">Usage dashboard</h2>
+          <p>Provider-reported Tavily credits and cruzAI's own successful request counts.</p>
+        </div>
+        <button class="usage-close" id="usageClose" type="button" aria-label="Close usage dashboard">×</button>
+      </div>
+      <div class="usage-grid" id="usageGrid">
+        <div class="usage-card"><h3>Cloudflare AI requests today</h3><div class="usage-number">—</div><div class="usage-sub">Loading usage…</div></div>
+        <div class="usage-card"><h3>Tavily monthly credits</h3><div class="usage-number">—</div><div class="usage-sub">Loading usage…</div></div>
+      </div>
+      <div class="usage-note" id="usageNote">Usage data will appear here.</div>
+      <section id="billingControls" style="margin-top:16px;padding:14px;border:1px solid var(--border);border-radius:12px;">
+        <h3 style="margin:0 0 8px;font-size:14px;">Plans and billing</h3>
+        <p id="billingInfo" class="usage-note" style="margin:0 0 10px;">Choose a plan and how you want it to renew. Prices will appear when configured.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <label for="billingPlan" class="usage-sub">Plan</label>
+          <select id="billingPlan" style="background:#15171c;color:#eee;border:1px solid var(--border);border-radius:7px;padding:8px;"><option value="starter">Starter</option><option value="pro">Pro</option></select>
+          <label for="billingRenewal" class="usage-sub">Renewal</label>
+          <select id="billingRenewal" style="background:#15171c;color:#eee;border:1px solid var(--border);border-radius:7px;padding:8px;"><option value="manual">Manual — pay each month</option><option value="automatic">Automatic — renew monthly</option></select>
+          <button class="usage-action-btn primary" id="billingStart" type="button">Continue</button>
+          <button class="usage-action-btn" id="billingManage" type="button" hidden>Manage / cancel renewal</button>
+        </div>
+      </section>
+      <div id="paymentHistory" class="usage-sub" style="margin-top:12px;"></div>
+      <div class="usage-actions">
+        <button class="usage-action-btn" id="usageRefresh" type="button">Refresh</button>
+        <button class="usage-action-btn primary" id="usageDone" type="button">Done</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    'use strict';
+
+    // The frontend is served by FastAPI at http://127.0.0.1:8001.
+    // An empty API_BASE keeps every request on the same origin.
+    const API_BASE = '';
+    const STORAGE_KEY = 'cruzai_session_id';
+    // Keep the branded loading screen visible for five seconds, then fade it out.
+    window.setTimeout(() => {
+      requestAnimationFrame(() => document.getElementById('startupScreen')?.classList.add('is-hidden'));
+    }, 5000);
+
+    const elements = {
+      mainApp: document.getElementById('mainApp'),
+      sidebar: document.getElementById('sidebar'),
+      sidebarOverlay: document.getElementById('sidebarOverlay'),
+      openSidebar: document.getElementById('openSidebar'),
+      closeSidebar: document.getElementById('closeSidebar'),
+      newChatButton: document.getElementById('newChatButton'),
+      refreshHistory: document.getElementById('refreshHistory'),
+      historySearch: document.getElementById('historySearch'),
+      conversationList: document.getElementById('conversationList'),
+      pageTitle: document.getElementById('pageTitle'),
+      chatScroll: document.getElementById('chatScroll'),
+      welcomePanel: document.getElementById('welcomePanel'),
+      messages: document.getElementById('messages'),
+      chatForm: document.getElementById('chatForm'),
+      messageInput: document.getElementById('messageInput'),
+      sendButton: document.getElementById('sendButton'),
+      imageFileInput: document.getElementById('imageFileInput'),
+      cameraFileInput: document.getElementById('cameraFileInput'),
+      attachImageButton: document.getElementById('attachImageButton'),
+      captureImageButton: document.getElementById('captureImageButton'),
+      generateImageButton: document.getElementById('generateImageButton'),
+      pendingImagePreview: document.getElementById('pendingImagePreview'),
+      pendingImageThumb: document.getElementById('pendingImageThumb'),
+      pendingImageName: document.getElementById('pendingImageName'),
+      removePendingImage: document.getElementById('removePendingImage'),
+      toast: document.getElementById('toast'),
+      conversationMenu: document.getElementById('conversationMenu'),
+      modalBackdrop: document.getElementById('modalBackdrop'),
+      modalTitle: document.getElementById('modalTitle'),
+      modalDescription: document.getElementById('modalDescription'),
+      modalInput: document.getElementById('modalInput'),
+      modalCancel: document.getElementById('modalCancel'),
+      modalConfirm: document.getElementById('modalConfirm'),
+      usageButton: document.getElementById('usageButton'),
+      usageBackdrop: document.getElementById('usageBackdrop'),
+      usageClose: document.getElementById('usageClose'),
+      usageDone: document.getElementById('usageDone'),
+      usageRefresh: document.getElementById('usageRefresh'),
+      usageGrid: document.getElementById('usageGrid'),
+      usageNote: document.getElementById('usageNote'),
+      authScreen: document.getElementById('authScreen'),
+      authForm: document.getElementById('authForm'),
+      authTitle: document.getElementById('authTitle'),
+      authDescription: document.getElementById('authDescription'),
+      authNameWrap: document.getElementById('authNameWrap'),
+      authName: document.getElementById('authName'),
+      authEmail: document.getElementById('authEmail'),
+      authPassword: document.getElementById('authPassword'),
+      authSubmit: document.getElementById('authSubmit'),
+      authError: document.getElementById('authError'),
+      authSwitch: document.getElementById('authSwitch'),
+      accountEmail: document.getElementById('accountEmail'),
+      accountPlan: document.getElementById('accountPlan'),
+      logoutButton: document.getElementById('logoutButton')
+    };
+
+    let activeSessionId = null;
+    let conversations = [];
+    let isSending = false;
+    let pendingImage = null;
+    let hasImageInActiveConversation = false;
+    let searchTimer = null;
+    let toastTimer = null;
+    let menuSessionId = null;
+    let modalResolver = null;
+    let currentWelcomeMessage = 'Welcome to cruzAI, your own social media advisor and personal AI assistant. What\'s your name, and what would you like to explore today?';
+    let authMode = 'login';
+    let currentAccount = null;
+
+    function showAuth(mode = 'login') {
+      authMode = mode;
+      elements.authScreen.hidden = false;
+      elements.mainApp.hidden = true;
+      elements.authError.textContent = '';
+      elements.authTitle.textContent = mode === 'register' ? 'Create your cruzAI account' : 'Sign in to cruzAI';
+      elements.authDescription.textContent = mode === 'register'
+        ? 'Your first account becomes the local administrator. Later accounts start on the Free plan.'
+        : 'Sign in to access your own conversations and subscription.';
+      elements.authNameWrap.hidden = mode !== 'register';
+      document.getElementById('adminSetupKeyWrap').hidden = mode !== 'register';
+      elements.authPassword.autocomplete = mode === 'register' ? 'new-password' : 'current-password';
+      elements.authSubmit.textContent = mode === 'register' ? 'Create account' : 'Sign in';
+      elements.authSwitch.textContent = mode === 'register' ? 'Already have an account? Sign in' : 'New to cruzAI? Create an account';
+    }
+
+    function enterApp(user) {
+      currentAccount = user;
+      elements.accountEmail.textContent = user.preferred_name || user.email;
+      elements.accountPlan.textContent = user.role === 'admin' ? 'ADMIN · UNLIMITED' : (user.plan || 'free');
+      elements.authScreen.hidden = true;
+      elements.mainApp.hidden = false;
+    }
+
+    async function submitAuth(event) {
+      event.preventDefault();
+      elements.authError.textContent = '';
+      elements.authSubmit.disabled = true;
+      elements.authSubmit.textContent = authMode === 'register' ? 'Creating…' : 'Signing in…';
+      try {
+        const payload = { email: elements.authEmail.value.trim(), password: elements.authPassword.value };
+        if (authMode === 'register') {
+          payload.preferred_name = elements.authName.value.trim() || null;
+          payload.admin_setup_key = document.getElementById('adminSetupKey').value || null;
+        }
+        const result = await fetch(`${API_BASE}/api/auth/${authMode === 'register' ? 'register' : 'login'}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+        });
+        const data = await result.json().catch(() => ({}));
+        if (!result.ok) throw new Error(data.detail || 'Account request failed.');
+        saveSession(null);
+        elements.authPassword.value = '';
+        enterApp(data.user);
+        await initializeApp();
+      } catch (error) {
+        elements.authError.textContent = error.message || 'Could not sign in.';
+      } finally {
+        elements.authSubmit.disabled = false;
+        elements.authSubmit.textContent = authMode === 'register' ? 'Create account' : 'Sign in';
+      }
+    }
+
+    async function signOut() {
+      try { await apiRequest('/api/auth/logout', { method: 'POST' }); } catch (_) {}
+      saveSession(null);
+      conversations = [];
+      currentAccount = null;
+      document.getElementById('adminUsersPanel')?.remove();
+      showAuth('login');
+    }
+
+    function safeSessionId(value) {
+      return typeof value === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(value);
+    }
+
+    function readSavedSession() {
+      try {
+        const value = localStorage.getItem(STORAGE_KEY);
+        return safeSessionId(value) ? value : null;
+      } catch (error) {
+        console.warn('Could not read the saved conversation session.', error);
+        return null;
+      }
+    }
+
+    function saveSession(sessionId) {
+      activeSessionId = safeSessionId(sessionId) ? sessionId : null;
+      try {
+        if (activeSessionId) localStorage.setItem(STORAGE_KEY, activeSessionId);
+        else localStorage.removeItem(STORAGE_KEY);
+      } catch (error) {
+        console.warn('Could not save the conversation session.', error);
+      }
+    }
+
+    async function apiRequest(path, options = {}) {
+      const response = await fetch(`${API_BASE}${path}`, {
+        ...options,
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
+      });
+      let data;
+      const raw = await response.text();
+      try { data = raw ? JSON.parse(raw) : {}; }
+      catch { data = { detail: raw || 'The server returned an unreadable response.' }; }
+      if (!response.ok) {
+        const detail = data && (data.detail || data.message);
+        throw new Error(typeof detail === 'string' ? detail : `Request failed (${response.status}).`);
+      }
+      return data;
+    }
+
+    function showToast(message) {
+      elements.toast.textContent = message;
+      elements.toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => elements.toast.classList.remove('show'), 2600);
+    }
+
+    function setBusy(busy) {
+      isSending = busy;
+      elements.sendButton.disabled = busy || (!elements.messageInput.value.trim() && !pendingImage);
+      elements.messageInput.disabled = busy;
+      elements.attachImageButton.disabled = busy;
+      elements.captureImageButton.disabled = busy;
+      elements.generateImageButton.disabled = busy || !elements.messageInput.value.trim();
+      elements.sendButton.textContent = busy ? '…' : '↑';
+    }
+
+    function updateSendState() {
+      elements.sendButton.disabled = isSending || (!elements.messageInput.value.trim() && !pendingImage);
+      elements.generateImageButton.disabled = isSending || !elements.messageInput.value.trim();
+      if (!hasImageInActiveConversation) {
+        elements.generateImageButton.textContent = 'Create image';
+        elements.generateImageButton.title = 'Generate an image from your prompt';
+      }
+    }
+
+    function clearPendingImage() {
+      pendingImage = null;
+      elements.imageFileInput.value = '';
+      elements.cameraFileInput.value = '';
+      elements.pendingImagePreview.hidden = true;
+      elements.pendingImageThumb.removeAttribute('src');
+      elements.pendingImageName.textContent = '';
+      updateSendState();
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Could not read that image.'));
+        reader.onerror = () => reject(new Error('Could not read that image.'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function resizeTextarea() {
+      elements.messageInput.style.height = 'auto';
+      elements.messageInput.style.height = `${Math.min(elements.messageInput.scrollHeight, 180)}px`;
+    }
+
+    function scrollToBottom() {
+      requestAnimationFrame(() => { elements.chatScroll.scrollTop = elements.chatScroll.scrollHeight; });
+    }
+
+    function showWelcome(message = currentWelcomeMessage) {
+      currentWelcomeMessage = message || currentWelcomeMessage;
+      hasImageInActiveConversation = false;
+      elements.generateImageButton.textContent = 'Create image';
+      elements.generateImageButton.title = 'Generate an image from your prompt';
+      elements.welcomePanel.hidden = false;
+      elements.messages.hidden = true;
+      elements.messages.replaceChildren();
+      // Keep the welcome text synchronized with the greeting endpoint.
+      const paragraph = elements.welcomePanel.querySelector('p');
+      if (paragraph && currentWelcomeMessage) paragraph.textContent = currentWelcomeMessage;
+      elements.pageTitle.textContent = 'New conversation';
+    }
+
+    function showMessages() {
+      elements.welcomePanel.hidden = true;
+      elements.messages.hidden = false;
+    }
+
+    function extractStoredSources(content) {
+      if (typeof content !== 'string') return { text: content || '', sources: [] };
+      const marker = /\n\s*Sources:\s*\n/i;
+      const match = marker.exec(content);
+      if (!match) return { text: content, sources: [] };
+      const sourceBlock = content.slice(match.index + match[0].length);
+      const parsedSources = [];
+      const linePattern = /^\[(\d+)\]\s*(.*?)\s+—\s+(https?:\/\/\S+)\s*$/gm;
+      let line;
+      while ((line = linePattern.exec(sourceBlock)) !== null) {
+        parsedSources.push({ number: Number(line[1]), title: line[2], url: line[3] });
+      }
+      return parsedSources.length
+        ? { text: content.slice(0, match.index).trimEnd(), sources: parsedSources }
+        : { text: content, sources: [] };
+    }
+
+    async function shareGeneratedImage(attachment) {
+      if (!attachment || typeof attachment.url !== 'string' || !attachment.url.startsWith('/api/attachments/')) {
+        showToast('This image cannot be shared from cruzAI.');
+        return;
+      }
+      if (typeof navigator.share !== 'function' || typeof File === 'undefined') {
+        showToast('This browser cannot share image files directly. Download the image and attach it in your preferred app.');
+        return;
+      }
+      try {
+        const response = await fetch(attachment.url, { credentials: 'same-origin' });
+        if (!response.ok) throw new Error('Could not retrieve the image for sharing.');
+        const blob = await response.blob();
+        const safeName = String(attachment.filename || 'cruzai-image.png').replace(/[\\/:*?"<>|]/g, '_');
+        const file = new File([blob], safeName, { type: blob.type || attachment.mime_type || 'image/png' });
+        const shareData = { files: [file], title: 'Image created with cruzAI', text: 'Created with cruzAI.' };
+        if (typeof navigator.canShare === 'function' && !navigator.canShare(shareData)) {
+          showToast('This device cannot share image files directly. Download the image and attach it in your preferred app.');
+          return;
+        }
+        await navigator.share(shareData);
+      } catch (error) {
+        if (error && error.name === 'AbortError') return;
+        showToast(error.message || 'Could not share this image. You can download it instead.');
+      }
+    }
+
+    function addMessage(role, content, sources = [], attachments = []) {
+      showMessages();
+      if (Array.isArray(attachments) && attachments.some((item) => item && ['generated', 'upload'].includes(item.kind))) {
+        hasImageInActiveConversation = true;
+        elements.generateImageButton.textContent = 'Edit image';
+        elements.generateImageButton.title = 'Edit the latest image in this conversation';
+      }
+      if (role !== 'user' && (!Array.isArray(sources) || sources.length === 0)) {
+        const extracted = extractStoredSources(content);
+        content = extracted.text;
+        sources = extracted.sources;
+      }
+      const wrapper = document.createElement('article');
+      wrapper.className = `message ${role === 'user' ? 'user' : 'assistant'}`;
+
+      const avatar = document.createElement('div');
+      avatar.className = 'avatar';
+      if (role === 'user') {
+        avatar.textContent = 'You';
+      } else {
+        const logo = document.createElement('img');
+        logo.src = '/logo.png';
+        logo.alt = 'cruzAI';
+        avatar.appendChild(logo);
+      }
+
+      const body = document.createElement('div');
+      body.className = 'message-body';
+      const roleLabel = document.createElement('div');
+      roleLabel.className = 'message-role';
+      roleLabel.textContent = role === 'user' ? 'You' : 'cruzAI';
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      bubble.textContent = content || '';
+      body.append(roleLabel, bubble);
+
+      if (Array.isArray(attachments)) {
+        attachments.forEach((attachment) => {
+          if (!attachment || typeof attachment.url !== 'string') return;
+          const isPreview = attachment.kind === 'upload-preview' && attachment.url.startsWith('data:image/');
+          if (!isPreview && !attachment.url.startsWith('/api/attachments/')) return;
+          const image = document.createElement('img');
+          image.className = 'message-image';
+          image.src = attachment.url;
+          image.alt = attachment.kind === 'generated' ? 'Image generated by cruzAI' : 'Image attached to this message';
+          image.loading = 'lazy';
+          body.appendChild(image);
+          if (!isPreview) {
+            const download = document.createElement('a');
+            download.className = 'attachment-download';
+            download.href = attachment.url;
+            download.download = attachment.filename || 'cruzai-image';
+            download.textContent = attachment.kind === 'generated' ? 'Download generated image' : 'Download attachment';
+            body.appendChild(download);
+            if (attachment.kind === 'generated') {
+              const share = document.createElement('button');
+              share.type = 'button';
+              share.className = 'attachment-share';
+              share.textContent = 'Share image';
+              share.addEventListener('click', () => shareGeneratedImage(attachment));
+              body.appendChild(share);
+            }
+          }
+        });
+      }
+
+      if (role !== 'user' && Array.isArray(sources) && sources.length) {
+        const sourceBox = document.createElement('div');
+        sourceBox.className = 'sources';
+        const sourceTitle = document.createElement('div');
+        sourceTitle.className = 'sources-title';
+        sourceTitle.textContent = 'Sources';
+        sourceBox.appendChild(sourceTitle);
+        sources.forEach((source, index) => {
+          if (!source || typeof source.url !== 'string') return;
+          let parsed;
+          try { parsed = new URL(source.url); } catch { return; }
+          if (!['http:', 'https:'].includes(parsed.protocol)) return;
+          const link = document.createElement('a');
+          link.className = 'source-link';
+          link.href = parsed.href;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = `[${source.number || index + 1}] ${source.title || parsed.hostname}`;
+          sourceBox.appendChild(link);
+        });
+        if (sourceBox.querySelectorAll('a').length) body.appendChild(sourceBox);
+      }
+
+      wrapper.append(avatar, body);
+      elements.messages.appendChild(wrapper);
+      scrollToBottom();
+      return wrapper;
+    }
+
+    function addTypingIndicator() {
+      const wrapper = document.createElement('article');
+      wrapper.className = 'message assistant';
+      wrapper.id = 'typingIndicator';
+      const avatar = document.createElement('div');
+      avatar.className = 'avatar';
+      const logo = document.createElement('img');
+      logo.src = '/logo.png';
+      logo.alt = 'cruzAI';
+      avatar.appendChild(logo);
+      const body = document.createElement('div');
+      body.className = 'message-body';
+      const label = document.createElement('div');
+      label.className = 'message-role';
+      label.textContent = 'cruzAI';
+      const typing = document.createElement('div');
+      typing.className = 'typing';
+      typing.innerHTML = '<span></span><span></span><span></span><span>Thinking</span>';
+      body.append(label, typing);
+      wrapper.append(avatar, body);
+      showMessages();
+      elements.messages.appendChild(wrapper);
+      scrollToBottom();
+    }
+
+    function removeTypingIndicator() {
+      document.getElementById('typingIndicator')?.remove();
+    }
+
+    function formatTimestamp(value) {
+      if (!value) return 'Saved conversation';
+      // SQLite timestamps are timezone-naive; treat them as local time for display.
+      const date = new Date(value.includes('T') ? value : value.replace(' ', 'T'));
+      if (Number.isNaN(date.getTime())) return 'Saved conversation';
+      const now = new Date();
+      const sameDay = date.toDateString() === now.toDateString();
+      if (sameDay) return `Today · ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+      const yesterday = new Date(now);
+      yesterday.setDate(now.getDate() - 1);
+      if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
+      return date.toLocaleDateString([], { month: 'short', day: 'numeric', year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
+    }
+
+    function renderConversationList(items) {
+      elements.conversationList.replaceChildren();
+      if (!items.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-history';
+        empty.textContent = elements.historySearch.value.trim()
+          ? 'No conversations match your search.'
+          : 'No previous conversations yet. Start chatting and they will appear here.';
+        elements.conversationList.appendChild(empty);
+        return;
+      }
+
+      items.forEach((conversation) => {
+        const item = document.createElement('div');
+        item.className = 'conversation-item';
+        if (conversation.session_id === activeSessionId) item.classList.add('active');
+
+        const mainButton = document.createElement('button');
+        mainButton.className = 'conversation-main';
+        mainButton.type = 'button';
+        mainButton.title = conversation.title || 'Conversation';
+        const title = document.createElement('span');
+        title.className = 'conversation-title';
+        title.textContent = conversation.title || 'New conversation';
+        const meta = document.createElement('span');
+        meta.className = 'conversation-meta';
+        meta.textContent = `${formatTimestamp(conversation.updated_at)}${conversation.message_count ? ` · ${conversation.message_count} messages` : ''}`;
+        mainButton.append(title, meta);
+        mainButton.addEventListener('click', () => openConversation(conversation.session_id));
+
+        const menuButton = document.createElement('button');
+        menuButton.className = 'icon-btn conversation-menu';
+        menuButton.type = 'button';
+        menuButton.textContent = '···';
+        menuButton.title = 'Conversation options';
+        menuButton.setAttribute('aria-label', `Options for ${conversation.title || 'conversation'}`);
+        menuButton.addEventListener('click', (event) => {
+          event.stopPropagation();
+          openConversationMenu(event.currentTarget, conversation.session_id);
+        });
+
+        item.append(mainButton, menuButton);
+        elements.conversationList.appendChild(item);
+      });
+    }
+
+    async function loadConversations(query = '') {
+      const path = query ? `/api/conversations?q=${encodeURIComponent(query)}` : '/api/conversations';
+      try {
+        const data = await apiRequest(path);
+        conversations = Array.isArray(data.conversations) ? data.conversations : [];
+        renderConversationList(conversations);
+      } catch (error) {
+        console.error('Could not load conversations:', error);
+        elements.conversationList.replaceChildren();
+        const message = document.createElement('div');
+        message.className = 'empty-history';
+        message.textContent = 'Could not load conversations. Check that the cruzAI server is running.';
+        elements.conversationList.appendChild(message);
+      }
+    }
+
+    async function loadGreeting() {
+      try {
+        const data = await apiRequest('/api/greeting');
+        if (data && typeof data.message === 'string' && data.message.trim()) {
+          currentWelcomeMessage = data.message.trim();
+        }
+      } catch (error) {
+        console.warn('Could not load greeting from API; using the built-in welcome message.', error);
+      }
+    }
+
+    async function openConversation(sessionId) {
+      if (!safeSessionId(sessionId)) {
+        showToast('That conversation ID is invalid.');
+        return;
+      }
+      closeConversationMenu();
+      try {
+        const data = await apiRequest(`/api/conversations/${encodeURIComponent(sessionId)}`);
+        if (!Array.isArray(data.messages)) throw new Error('The conversation history had an unexpected format.');
+        saveSession(sessionId);
+        hasImageInActiveConversation = false;
+        elements.messages.replaceChildren();
+        if (data.messages.length) {
+          data.messages.forEach((message) => addMessage(message.role, message.content, [], message.attachments || []));
+        } else {
+          showWelcome();
+        }
+        const found = conversations.find((item) => item.session_id === sessionId);
+        elements.pageTitle.textContent = found?.title || 'Conversation';
+        closeSidebarOnMobile();
+        renderConversationList(conversations);
+        scrollToBottom();
+      } catch (error) {
+        showToast(error.message || 'Could not open this conversation.');
+      }
+    }
+
+    function startNewConversation() {
+      saveSession(null);
+      closeConversationMenu();
+      showWelcome();
+      elements.messageInput.value = '';
+      clearPendingImage();
+      resizeTextarea();
+      updateSendState();
+      renderConversationList(conversations);
+      closeSidebarOnMobile();
+      elements.messageInput.focus();
+    }
+
+    function openConversationMenu(button, sessionId) {
+      menuSessionId = sessionId;
+      const rect = button.getBoundingClientRect();
+      const menu = elements.conversationMenu;
+      menu.style.left = `${Math.min(rect.right - 145, window.innerWidth - 155)}px`;
+      menu.style.top = `${Math.min(rect.bottom + 4, window.innerHeight - 100)}px`;
+      menu.classList.add('open');
+    }
+
+    function closeConversationMenu() {
+      elements.conversationMenu.classList.remove('open');
+      menuSessionId = null;
+    }
+
+    function askModal({ title, description, value = '', confirmText = 'Save', danger = false }) {
+      elements.modalTitle.textContent = title;
+      elements.modalDescription.textContent = description;
+      elements.modalInput.value = value;
+      elements.modalInput.hidden = danger;
+      elements.modalConfirm.textContent = confirmText;
+      elements.modalConfirm.classList.toggle('danger', danger);
+      elements.modalBackdrop.classList.add('open');
+      if (!danger) {
+        elements.modalInput.focus();
+        elements.modalInput.select();
+      } else {
+        elements.modalConfirm.focus();
+      }
+      return new Promise((resolve) => { modalResolver = resolve; });
+    }
+
+    function closeModal(result = null) {
+      elements.modalBackdrop.classList.remove('open');
+      const resolve = modalResolver;
+      modalResolver = null;
+      if (resolve) resolve(result);
+    }
+
+    async function renameConversation(sessionId) {
+      const conversation = conversations.find((item) => item.session_id === sessionId);
+      const newTitle = await askModal({
+        title: 'Rename conversation',
+        description: 'Enter a title of up to 80 characters. If it is already used, cruzAI will add a number automatically.',
+        value: conversation?.title || '',
+        confirmText: 'Save'
+      });
+      if (newTitle === null) return;
+      const title = String(newTitle).trim().replace(/\s+/g, ' ');
+      if (!title) { showToast('A conversation title cannot be empty.'); return; }
+      if (title.length > 80) { showToast('The title must be 80 characters or fewer.'); return; }
+      try {
+        const result = await apiRequest(`/api/conversations/${encodeURIComponent(sessionId)}`, {
+          method: 'PATCH', body: JSON.stringify({ title })
+        });
+        const savedTitle = result.title || title;
+        await loadConversations(elements.historySearch.value.trim());
+        if (activeSessionId === sessionId) elements.pageTitle.textContent = savedTitle;
+        showToast(result.title_was_adjusted
+          ? `That name was already in use, so this conversation is now “${savedTitle}”.`
+          : 'Conversation renamed.');
+      } catch (error) {
+        showToast(error.message || 'Could not rename conversation.');
+      }
+    }
+
+    async function deleteConversation(sessionId) {
+      const conversation = conversations.find((item) => item.session_id === sessionId);
+      const confirmed = await askModal({
+        title: 'Delete conversation?',
+        description: `“${conversation?.title || 'This conversation'}” and its messages will be permanently deleted. This cannot be undone.`,
+        confirmText: 'Delete',
+        danger: true
+      });
+      if (!confirmed) return;
+      try {
+        await apiRequest(`/api/conversations/${encodeURIComponent(sessionId)}`, { method: 'DELETE' });
+        if (activeSessionId === sessionId) {
+          saveSession(null);
+          showWelcome();
+        }
+        await loadConversations(elements.historySearch.value.trim());
+        showToast('Conversation deleted.');
+      } catch (error) {
+        showToast(error.message || 'Could not delete conversation.');
+      }
+    }
+
+    function isImageGenerationRequest(message) {
+      const text = String(message || '').trim();
+      if (!text || /^(?:how|what|why|when|where|tell me how|explain)\b/i.test(text)) return false;
+      const command = /^(?:(?:please|kindly)\s+)?(?:(?:can|could|would)\s+you\s+)?(?:(?:i\s+want\s+you\s+to)\s+)?(?:create|generate|draw|make|design|render|produce)\s+(?:(?:me|us)\s+)?(?:(?:an?|the|another)\s+)?(?:(?:new|fresh|different)\s+)?(?:image|picture|photo|photograph|illustration|artwork|logo|icon|drawing|graphic|poster|banner|thumbnail|cover|wallpaper)\b/i;
+      const freshStart = /^(?:(?:please|kindly)\s+)?(?:start (?:a )?(?:new|fresh) image|start from scratch|start over|(?:a |another )?(?:new|fresh|different) image)\b/i;
+      return command.test(text) || freshStart.test(text) || /^(?:image|picture|photo|illustration|artwork)\s*:\s*\S/i.test(text);
+    }
+
+    function isImageEditRequest(message) {
+      const text = String(message || '').trim();
+      if (!text) return false;
+      return /\b(?:edit|modify|change|adjust|alter|replace|remove|erase|add|insert|move|resize|crop|recolour|recolor|brighten|darken|sharpen|blur|restore|retouch)\b/i.test(text)
+        || /\b(?:make|turn|keep)\s+(?:(?:the|this|that)\s+)?(?:image|picture|photo|it|background|text|colou?r)\b/i.test(text)
+        || /\b(?:the image|this image|that image|the picture|this picture|it)\s+(?:more|less|look|have|with|without|should|needs? to)\b/i.test(text)
+        || /\b(?:same|current|previous|existing)\s+(?:image|picture|photo)\b/i.test(text)
+        || /\b(?:a few|some|more|these|those)\s+(?:changes|adjustments|edits)\b/i.test(text)
+        || /\b(?:make|keep|turn)\s+(?:it|this|that)\s+(?:look|feel|more|less|the|a|an)\b/i.test(text)
+        || /\b(?:background|lighting|colour|color|font|text|subject)\s+(?:white|black|blue|red|brighter|darker|larger|smaller)\b/i.test(text)
+        || /\b(?:fix|correct|repair|redo|improve)\b.{0,90}\b(?:it|this|that|image|picture|photo|mistake|error|issue|problem|wrong)\b/i.test(text)
+        || /\b(?:mistake|error|issue|problem|flaw|wrong|incorrect)\b.{0,90}\b(?:fix|correct|repair|redo|change|edit|improve)\b/i.test(text)
+        || /\b(?:there(?:'s| is)\s+(?:a\s+)?(?:mistake|problem|error|issue)|not\s+right|is\s+wrong)\b/i.test(text);
+    }
+
+    function isExplicitNewImageRequest(message) {
+      return /\b(?:a new image|new image|brand[- ]new|start (?:a )?new image|from scratch|start over|different image|another image|fresh image)\b/i.test(String(message || ''));
+    }
+
+    async function submitMessage(event) {
+      event?.preventDefault();
+      if (isSending) return;
+      const message = elements.messageInput.value.trim();
+      const imageToSend = pendingImage;
+      if (!message && !imageToSend) return;
+
+      // Route follow-up edits to the image editor before ordinary chat. This
+      // prevents Gemma from replying with pseudo action code instead of an image.
+      if (!imageToSend && hasImageInActiveConversation && !isExplicitNewImageRequest(message) && isImageEditRequest(message)) {
+        await editImage(message);
+        return;
+      }
+      if (!imageToSend && isImageGenerationRequest(message)) {
+        await generateImage();
+        return;
+      }
+
+      const visibleText = message || 'Please describe this image.';
+      const optimisticAttachments = imageToSend ? [{ url: imageToSend.dataUrl, kind: 'upload-preview', filename: imageToSend.file.name }] : [];
+      addMessage('user', visibleText, [], optimisticAttachments);
+      elements.messageInput.value = '';
+      clearPendingImage();
+      resizeTextarea();
+      setBusy(true);
+      addTypingIndicator();
+
+      try {
+        let data;
+        if (imageToSend) {
+          const payload = {
+            message: visibleText,
+            image_base64: imageToSend.dataUrl.split(',', 2)[1],
+            mime_type: imageToSend.file.type,
+            filename: imageToSend.file.name
+          };
+          if (activeSessionId) payload.session_id = activeSessionId;
+          data = await apiRequest('/api/chat/image', { method: 'POST', body: JSON.stringify(payload) });
+          hasImageInActiveConversation = true;
+          elements.generateImageButton.textContent = 'Edit image';
+          elements.generateImageButton.title = 'Edit the latest image in this conversation';
+        } else {
+          const payload = { message };
+          if (activeSessionId) payload.session_id = activeSessionId;
+          data = await apiRequest('/api/chat', { method: 'POST', body: JSON.stringify(payload) });
+        }
+        removeTypingIndicator();
+        if (!data || typeof data.reply !== 'string') throw new Error('cruzAI returned an unexpected response.');
+        if (safeSessionId(data.session_id)) saveSession(data.session_id);
+        addMessage('assistant', data.reply, data.sources || []);
+        await loadConversations(elements.historySearch.value.trim());
+        const activeConversation = conversations.find((item) => item.session_id === activeSessionId);
+        if (activeConversation) elements.pageTitle.textContent = activeConversation.title;
+      } catch (error) {
+        removeTypingIndicator();
+        addMessage('assistant', `I couldn't complete that request. ${error.message || 'Please try again.'}`);
+        showToast('Message could not be completed.');
+      } finally {
+        setBusy(false);
+        elements.messageInput.focus();
+      }
+    }
+
+    async function editImage(prompt) {
+      if (isSending) return;
+      if (!activeSessionId || !hasImageInActiveConversation) {
+        showToast('There is no image in this conversation to edit yet.');
+        return;
+      }
+      if (!prompt) {
+        showToast('Describe the changes you want to make.');
+        elements.messageInput.focus();
+        return;
+      }
+      if (prompt.length > 2048) {
+        showToast('Image-edit instructions must be 2,048 characters or fewer.');
+        return;
+      }
+      addMessage('user', `Edit the current image: ${prompt}`);
+      elements.messageInput.value = '';
+      resizeTextarea();
+      updateSendState();
+      setBusy(true);
+      addTypingIndicator();
+      try {
+        const payload = { prompt, session_id: activeSessionId };
+        const data = await apiRequest('/api/images/edit', { method: 'POST', body: JSON.stringify(payload) });
+        removeTypingIndicator();
+        if (!data || typeof data.reply !== 'string' || !data.attachment) throw new Error('cruzAI returned an unexpected image-edit response.');
+        if (safeSessionId(data.session_id)) saveSession(data.session_id);
+        addMessage('assistant', data.reply, [], [data.attachment]);
+        await loadConversations(elements.historySearch.value.trim());
+        const activeConversation = conversations.find((item) => item.session_id === activeSessionId);
+        if (activeConversation) elements.pageTitle.textContent = activeConversation.title;
+      } catch (error) {
+        removeTypingIndicator();
+        addMessage('assistant', `I couldn't edit the previous image. ${error.message || 'Please try again.'}`);
+        showToast('Image editing failed.');
+      } finally {
+        setBusy(false);
+        elements.messageInput.focus();
+      }
+    }
+
+    async function generateImage() {
+      if (isSending) return;
+      if (pendingImage) {
+        showToast('Send the attached image as a chat message first. You can then ask cruzAI to edit it.');
+        return;
+      }
+      const prompt = elements.messageInput.value.trim();
+      if (!prompt) {
+        showToast('Describe the image or the changes you want first.');
+        elements.messageInput.focus();
+        return;
+      }
+      if (prompt.length > 2048) {
+        showToast('Image prompts must be 2,048 characters or fewer.');
+        return;
+      }
+
+      // Follow-up edit wording always keeps the current image. Clear creation
+      // prompts start a fresh image; neutral follow-ups default to editing.
+      const shouldEditCurrentImage = hasImageInActiveConversation && (
+        isImageEditRequest(prompt)
+        || (!isExplicitNewImageRequest(prompt) && !isImageGenerationRequest(prompt))
+      );
+      if (shouldEditCurrentImage) {
+        await editImage(prompt);
+        return;
+      }
+
+      addMessage('user', `Create an image: ${prompt}`);
+      elements.messageInput.value = '';
+      resizeTextarea();
+      updateSendState();
+      setBusy(true);
+      addTypingIndicator();
+      try {
+        const payload = { prompt };
+        if (activeSessionId) payload.session_id = activeSessionId;
+        const data = await apiRequest('/api/images/generate', { method: 'POST', body: JSON.stringify(payload) });
+        removeTypingIndicator();
+        if (!data || typeof data.reply !== 'string' || !data.attachment) throw new Error('cruzAI returned an unexpected image response.');
+        if (safeSessionId(data.session_id)) saveSession(data.session_id);
+        addMessage('assistant', data.reply, [], [data.attachment]);
+        await loadConversations(elements.historySearch.value.trim());
+        const activeConversation = conversations.find((item) => item.session_id === activeSessionId);
+        if (activeConversation) elements.pageTitle.textContent = activeConversation.title;
+      } catch (error) {
+        removeTypingIndicator();
+        addMessage('assistant', `I couldn't generate that image. ${error.message || 'Please try again.'}`);
+        showToast('Image generation failed.');
+      } finally {
+        setBusy(false);
+        elements.messageInput.focus();
+      }
+    }
+
+    function formatUsageNumber(value) {
+      return Number.isFinite(Number(value)) ? Number(value).toLocaleString() : 'Not available';
+    }
+
+    function renderUsage(data) {
+      const cf = data.cloudflare || {};
+      const tavily = data.tavily || {};
+      const tavilyMain = tavily.available
+        ? `${formatUsageNumber(tavily.used)} / ${formatUsageNumber(tavily.limit)}`
+        : 'Unavailable';
+      const tavilyRemaining = tavily.available && tavily.remaining !== null
+        ? `${formatUsageNumber(tavily.remaining)} credits remaining · ${tavily.plan || 'Current plan'}`
+        : (tavily.message || 'Check your Tavily account dashboard.');
+
+      elements.usageGrid.replaceChildren();
+      const cards = [
+        {
+          title: 'Cloudflare AI requests today',
+          value: formatUsageNumber(cf.successful_requests_today),
+          detail: 'Successful AI calls made through this cruzAI installation. This is a request count, not Neurons.'
+        },
+        {
+          title: 'Tavily monthly credits',
+          value: tavilyMain,
+          detail: tavilyRemaining
+        },
+        {
+          title: 'Tavily searches today',
+          value: formatUsageNumber(tavily.successful_searches_today_in_this_app),
+          detail: 'Successful basic searches made through this cruzAI installation. Monthly credits above are the provider-reported total.'
+        },
+        {
+          title: 'Tavily page extractions today',
+          value: formatUsageNumber(tavily.successful_extracts_today_in_this_app),
+          detail: 'Successful source-page extractions made by cruzAI. These are separate from search requests and may use additional Tavily credits.'
+        },
+        {
+          title: 'Image requests today',
+          value: formatUsageNumber(cf.successful_image_requests_today ?? cf.successful_image_generations_today),
+          detail: 'Successful image-generation requests made through this cruzAI installation. This is a request count, not a Neuron or cost estimate.'
+        },
+        {
+          title: 'Cloudflare Neurons',
+          value: 'Check Cloudflare',
+          detail: 'Exact Neuron usage is not returned by our current inference response. Open your Cloudflare dashboard to see the real total.'
+        }
+      ];
+      cards.forEach((card) => {
+        const element = document.createElement('article');
+        element.className = 'usage-card';
+        const heading = document.createElement('h3');
+        heading.textContent = card.title;
+        const number = document.createElement('div');
+        number.className = 'usage-number';
+        number.textContent = card.value;
+        const detail = document.createElement('div');
+        detail.className = 'usage-sub';
+        detail.textContent = card.detail;
+        element.append(heading, number, detail);
+        elements.usageGrid.appendChild(element);
+      });
+      elements.usageNote.textContent = `Daily request counts use UTC. Cloudflare Workers AI includes a 10,000-Neuron daily free allocation; this dashboard does not estimate Neurons from request counts. ${cf.note || ''}`;
+    }
+
+    async function refreshUsage() {
+      elements.usageRefresh.disabled = true;
+      elements.usageRefresh.textContent = 'Refreshing…';
+      try {
+        const data = await apiRequest('/api/usage');
+        const usage = data.usage || {};
+        const limits = data.limits || {};
+        const adminUnlimited = data.is_admin === true;
+        const quota = (key, used) => adminUnlimited ? `${formatUsageNumber(used)} / Unlimited` : `${formatUsageNumber(used)} / ${formatUsageNumber(limits[key])}`;
+        const subscription = data.subscription || null;
+        const cards = [
+          { title: 'Tavily points this month', value: quota('tavily_monthly', usage.tavily_monthly), detail: 'Basic search and extract operations counted by cruzAI.' },
+          { title: 'Cloudflare AI requests today', value: quota('ai_requests_daily', usage.ai_requests_daily), detail: 'Request allowance, not a Neuron measurement.' },
+          { title: 'Image requests today', value: quota('image_requests_daily', usage.image_requests_daily), detail: 'Image generation and editing requests.' },
+          { title: 'Your plan', value: adminUnlimited ? 'ADMIN · UNLIMITED' : String(data.plan || 'free').toUpperCase(), detail: adminUnlimited ? 'Unlimited individual quotas. Shared provider safety caps still apply.' : (subscription ? `Renewal: ${subscription.renewal_mode}. Status: ${subscription.status}.` : 'Plan changes are managed through the billing controls or administrator.') }
+        ];
+        elements.usageGrid.replaceChildren();
+        cards.forEach((card) => {
+          const element = document.createElement('article'); element.className = 'usage-card';
+          const heading = document.createElement('h3'); heading.textContent = card.title;
+          const number = document.createElement('div'); number.className = 'usage-number'; number.textContent = card.value;
+          const detail = document.createElement('div'); detail.className = 'usage-sub'; detail.textContent = card.detail;
+          element.append(heading, number, detail); elements.usageGrid.appendChild(element);
+        });
+        elements.usageNote.textContent = `${data.cloudflare_note || ''} Tavily limits are cruzAI app limits. Provider-wide limits still apply across every account.`;
+        const billing = document.getElementById('billingControls');
+        const billingInfo = document.getElementById('billingInfo');
+        const billingManage = document.getElementById('billingManage');
+        if (billing) billing.hidden = adminUnlimited;
+        if (!adminUnlimited && billingInfo) {
+          const config = await apiRequest('/api/billing/config');
+          const fmtNgn = (kobo) => `₦${(Number(kobo) / 100).toLocaleString('en-NG', { maximumFractionDigits: 2 })}/month`;
+          const starterPrice = config.plans?.starter?.price_kobo ? fmtNgn(config.plans.starter.price_kobo) : 'price not set';
+          const proPrice = config.plans?.pro?.price_kobo ? fmtNgn(config.plans.pro.price_kobo) : 'price not set';
+          billingInfo.textContent = `Starter: ${starterPrice}. Pro: ${proPrice}. ${config.local_test_available ? 'Local payment simulation is enabled; no real money is charged.' : (config.paystack_configured ? 'Payments are handled by Paystack.' : 'Checkout is not active until Paystack is configured.')}`;
+          const autoOption = document.querySelector('#billingRenewal option[value="automatic"]');
+          if (autoOption) autoOption.disabled = !(config.automatic_available || config.local_test_available);
+          const historyBox = document.getElementById('paymentHistory');
+          if (historyBox) {
+            try {
+              const history = await apiRequest('/api/billing/history');
+              historyBox.replaceChildren();
+              const historyTitle = document.createElement('strong'); historyTitle.textContent = 'Recent payments'; historyBox.appendChild(historyTitle);
+              if (!(history.payments || []).length) {
+                const empty = document.createElement('p'); empty.textContent = 'No payments yet.'; historyBox.appendChild(empty);
+              } else {
+                (history.payments || []).slice(0, 8).forEach((payment) => {
+                  const item = document.createElement('p');
+                  item.textContent = `${String(payment.plan).toUpperCase()} · ₦${(Number(payment.amount_kobo || 0) / 100).toLocaleString('en-NG')} · ${payment.status} · ${payment.renewal_mode}`;
+                  historyBox.appendChild(item);
+                });
+              }
+            } catch (_) { /* Billing history is supplementary to the usage view. */ }
+          }
+          const hasLiveAuto = subscription?.renewal_mode === 'automatic' && ['active', 'payment_failed'].includes(subscription?.status) && subscription?.manage_available === true;
+          if (billingManage) billingManage.hidden = !hasLiveAuto;
+          if (subscription?.renewal_mode === 'automatic' && subscription?.status === 'payment_failed') {
+            billingInfo.textContent += ' A recurring payment failed. Open Manage / cancel renewal to review the payment method; paid access remains until the current period expires.';
+          }
+          if (subscription?.renewal_mode === 'automatic' && subscription?.status === 'cancel_at_period_end') {
+            billingInfo.textContent += ' Automatic renewal is cancelled; paid access remains until the displayed period expires.';
+          }
+        }
+        if (currentAccount?.role === 'admin') {
+          await loadAdminUsers();
+          try {
+            const provider = await apiRequest('/api/admin/usage');
+            const panel = document.getElementById('adminUsersPanel');
+            const summary = document.createElement('p');
+            summary.className = 'usage-sub';
+            const cf = provider.cloudflare || {}; const tv = provider.tavily || {};
+            summary.textContent = `Provider monitoring — Cloudflare AI requests today: ${cf.successful_requests_today ?? 'n/a'}; image requests: ${cf.successful_image_requests_today ?? 'n/a'}; Tavily searches: ${tv.successful_searches_today_in_this_app ?? 'n/a'}; Tavily extracts: ${tv.successful_extracts_today_in_this_app ?? 'n/a'}. Actual Neurons are checked in Cloudflare.`;
+            panel.prepend(summary);
+          } catch (_) { /* Account and per-user controls remain available if provider stats are offline. */ }
+        }
+      } catch (error) {
+        elements.usageNote.textContent = error.message || 'Could not retrieve your usage information.';
+        showToast('Could not refresh usage information.');
+      } finally {
+        elements.usageRefresh.disabled = false;
+        elements.usageRefresh.textContent = 'Refresh';
+      }
+    }
+
+    async function loadAdminUsers() {
+      try {
+        const data = await apiRequest('/api/admin/users');
+        let panel = document.getElementById('adminUsersPanel');
+        if (!panel) {
+          panel = document.createElement('section');
+          panel.id = 'adminUsersPanel';
+          panel.className = 'admin-users';
+          elements.usageGrid.after(panel);
+        }
+        panel.replaceChildren();
+
+        const heading = document.createElement('h3');
+        heading.textContent = `Account management and usage (${(data.users || []).length})`;
+        panel.appendChild(heading);
+        const note = document.createElement('p');
+        note.className = 'usage-sub';
+        note.textContent = data.usage_note || 'Per-account successful usage. Daily and monthly windows use UTC.';
+        panel.appendChild(note);
+
+        const number = (value) => Number(value || 0).toLocaleString();
+        const quotaText = (used, limit) => limit === null || limit === undefined
+          ? `${number(used)} used · Unlimited individual quota`
+          : `${number(used)} / ${number(limit)} · ${number(Math.max(0, Number(limit) - Number(used || 0)))} remaining`;
+        const addMetric = (container, title, value, detail) => {
+          const metric = document.createElement('div');
+          metric.className = 'admin-metric';
+          const strong = document.createElement('strong'); strong.textContent = value;
+          const label = document.createElement('span'); label.textContent = `${title} · ${detail}`;
+          metric.append(strong, label); container.appendChild(metric);
+        };
+
+        (data.users || []).forEach((user) => {
+          const card = document.createElement('article');
+          card.className = 'admin-account-card';
+          const head = document.createElement('div'); head.className = 'admin-account-head';
+          const identity = document.createElement('div');
+          const name = document.createElement('div'); name.className = 'admin-account-name';
+          name.textContent = `${user.preferred_name || user.email} · ${String(user.role || 'user').toUpperCase()}`;
+          const meta = document.createElement('div'); meta.className = 'admin-account-meta';
+          const created = user.created_at ? `Registered: ${user.created_at} UTC` : 'Registration date unavailable';
+          meta.textContent = `${user.email} · ${user.is_active ? 'Active account' : 'Disabled account'} · ${created} · ${number(user.conversations)} conversations · ${number(user.payment_count)} payment records`;
+          identity.append(name, meta); head.appendChild(identity); card.appendChild(head);
+
+          const usage = user.usage || {}; const limits = user.limits || {};
+          const metrics = document.createElement('div'); metrics.className = 'admin-account-metrics';
+          addMetric(metrics, 'Tavily this month', quotaText(usage.tavily_monthly, limits.tavily_monthly), `${number(usage.tavily_searches_monthly)} searches, ${number(usage.tavily_extracts_monthly)} extracts`);
+          addMetric(metrics, 'AI requests today', quotaText(usage.ai_requests_daily, limits.ai_requests_daily), 'Successful AI and image requests');
+          addMetric(metrics, 'Images today', quotaText(usage.image_requests_daily, limits.image_requests_daily), 'Successful image requests');
+          card.appendChild(metrics);
+
+          const sub = user.subscription || {};
+          const subLine = document.createElement('p'); subLine.className = 'usage-sub';
+          const subscriptionText = sub.status
+            ? `${String(sub.renewal_mode || 'unknown').toUpperCase()} renewal · ${String(sub.status).replaceAll('_', ' ')}${sub.current_period_end ? ` · access until ${sub.current_period_end} UTC` : ''}`
+            : 'No active subscription record';
+          subLine.textContent = `Plan: ${String(user.plan || 'free').toUpperCase()} · ${subscriptionText}`;
+          card.appendChild(subLine);
+
+          const controls = document.createElement('div'); controls.className = 'admin-account-controls';
+          if (user.role === 'admin') {
+            const adminLabel = document.createElement('span'); adminLabel.className = 'usage-sub';
+            adminLabel.textContent = 'Administrator: individual plan quotas are unlimited; shared provider caps still apply.';
+            controls.appendChild(adminLabel);
+          } else {
+            const label = document.createElement('label'); label.className = 'usage-sub'; label.textContent = 'Change plan:';
+            const select = document.createElement('select');
+            ['free', 'starter', 'pro'].forEach((plan) => {
+              const option = document.createElement('option'); option.value = plan; option.textContent = plan.toUpperCase();
+              option.selected = user.plan === plan; select.appendChild(option);
+            });
+            select.addEventListener('change', async () => {
+              select.disabled = true;
+              try {
+                await apiRequest(`/api/admin/users/${encodeURIComponent(user.user_id)}/plan`, {
+                  method: 'PATCH', body: JSON.stringify({ plan: select.value })
+                });
+                showToast(`Plan updated for ${user.email}.`);
+                await loadAdminUsers();
+              } catch (error) {
+                select.value = user.plan || 'free';
+                showToast(error.message || 'Could not update the plan.');
+              } finally { select.disabled = false; }
+            });
+            controls.append(label, select);
+          }
+          card.appendChild(controls);
+          panel.appendChild(card);
+        });
+
+        // Administrator gets a read-only view of the public plans and prices;
+        // checkout controls remain hidden because the admin does not purchase a plan.
+        try {
+          const config = await apiRequest('/api/billing/config');
+          const overview = document.createElement('section'); overview.className = 'admin-plan-overview';
+          const title = document.createElement('h3'); title.textContent = 'Plans and pricing · administrator view';
+          overview.appendChild(title);
+          const intro = document.createElement('p'); intro.className = 'usage-sub';
+          intro.textContent = config.local_test_available
+            ? 'Local payment simulation is enabled. No real charges are made.'
+            : (config.paystack_configured
+              ? 'Paystack credentials are present. Live checkout still depends on complete payment and deployment configuration.'
+              : 'Paystack is not configured. Prices and limits below are informational until checkout is configured.');
+          overview.appendChild(intro);
+          const planLimits = config.plan_limits || {};
+          const plans = [
+            { key: 'free', title: 'Free', price: 'Free' },
+            { key: 'starter', title: 'Starter', price: config.plans?.starter?.price_kobo ? `₦${(Number(config.plans.starter.price_kobo) / 100).toLocaleString('en-NG', { maximumFractionDigits: 2 })} / month` : 'Price not configured' },
+            { key: 'pro', title: 'Pro', price: config.plans?.pro?.price_kobo ? `₦${(Number(config.plans.pro.price_kobo) / 100).toLocaleString('en-NG', { maximumFractionDigits: 2 })} / month` : 'Price not configured' }
+          ];
+          plans.forEach((plan) => {
+            const limits = planLimits[plan.key] || {};
+            const line = document.createElement('div'); line.className = 'admin-plan-line';
+            line.textContent = `${plan.title}: ${plan.price} · ${number(limits.tavily_monthly)} Tavily points/month · ${number(limits.ai_requests_daily)} AI requests/day · ${number(limits.image_requests_daily)} images/day`;
+            overview.appendChild(line);
+          });
+          const renewal = document.createElement('p'); renewal.className = 'usage-sub';
+          renewal.textContent = `Automatic renewal: ${config.automatic_available ? 'Paystack configured' : (config.local_test_available ? 'Available in local simulation' : 'Not currently configured')}.`;
+          overview.appendChild(renewal);
+          const caps = config.shared_caps || {};
+          const shared = document.createElement('p'); shared.className = 'usage-sub';
+          shared.textContent = `Shared provider safety caps (all accounts combined): ${number(caps.tavily_monthly)} Tavily points/month · ${number(caps.cloudflare_requests_daily)} Cloudflare requests/day · ${number(caps.cloudflare_images_daily)} image requests/day. These caps also apply to the administrator.`;
+          overview.appendChild(shared);
+          panel.appendChild(overview);
+        } catch (_) {
+          const warning = document.createElement('p'); warning.className = 'usage-sub';
+          warning.textContent = 'Plan pricing could not be loaded. Account usage remains available.';
+          panel.appendChild(warning);
+        }
+
+        try {
+          const paymentData = await apiRequest('/api/admin/payments');
+          const paymentHeading = document.createElement('h3');
+          paymentHeading.textContent = 'Recent payments';
+          paymentHeading.style.marginTop = '18px';
+          panel.appendChild(paymentHeading);
+          if (!(paymentData.payments || []).length) {
+            const empty = document.createElement('p'); empty.className = 'usage-sub'; empty.textContent = 'No payment records yet.'; panel.appendChild(empty);
+          }
+          (paymentData.payments || []).slice(0, 10).forEach((payment) => {
+            const item = document.createElement('p'); item.className = 'usage-sub';
+            item.textContent = `${payment.email} · ${String(payment.plan).toUpperCase()} · ₦${(Number(payment.amount_kobo || 0) / 100).toLocaleString('en-NG')} · ${payment.status} · ${payment.renewal_mode}`;
+            panel.appendChild(item);
+          });
+        } catch (_) {
+          const warning = document.createElement('p'); warning.className = 'usage-sub'; warning.textContent = 'Payment history could not be loaded right now.'; panel.appendChild(warning);
+        }
+      } catch (error) {
+        showToast(error.message || 'Could not load administrator account information.');
+      }
+    }
+
+    async function startBillingCheckout() {
+      const button = document.getElementById('billingStart');
+      const plan = document.getElementById('billingPlan')?.value || 'starter';
+      const renewal_mode = document.getElementById('billingRenewal')?.value || 'manual';
+      if (button) { button.disabled = true; button.textContent = 'Preparing…'; }
+      try {
+        const result = await apiRequest('/api/billing/checkout', {
+          method: 'POST', body: JSON.stringify({ plan, renewal_mode })
+        });
+        if (result.local_test) {
+          const approved = window.confirm(`LOCAL TEST ONLY
+
+This will simulate a successful ${plan.toUpperCase()} payment. No money will be charged. Continue?`);
+          if (!approved) return;
+          await apiRequest(`/api/billing/local-complete/${encodeURIComponent(result.reference)}`, { method: 'POST' });
+          const auth = await apiRequest('/api/auth/me');
+          if (auth.authenticated) enterApp(auth.user);
+          showToast('Local test subscription activated. No real payment occurred.');
+          await refreshUsage();
+        } else if (result.authorization_url && result.authorization_url.startsWith('https://checkout.paystack.com/')) {
+          window.location.assign(result.authorization_url);
+        } else {
+          throw new Error('Paystack did not return a valid checkout link.');
+        }
+      } catch (error) {
+        showToast(error.message || 'Could not start checkout.');
+      } finally {
+        if (button) { button.disabled = false; button.textContent = 'Continue'; }
+      }
+    }
+
+    async function manageBilling() {
+      try {
+        const result = await apiRequest('/api/billing/manage-link');
+        if (!result.manage_url || !result.manage_url.startsWith('https://paystack.com/')) throw new Error('Paystack returned an invalid management link.');
+        window.location.assign(result.manage_url);
+      } catch (error) { showToast(error.message || 'Could not open subscription management.'); }
+    }
+
+    async function handlePaymentReturn() {
+      const params = new URLSearchParams(window.location.search);
+      const reference = params.get('reference') || params.get('trxref');
+      if (!reference) return;
+      try {
+        const result = await apiRequest(`/api/billing/verify/${encodeURIComponent(reference)}`, { method: 'POST' });
+        const auth = await apiRequest('/api/auth/me');
+        if (auth.authenticated) enterApp(auth.user);
+        showToast(result.success ? 'Payment verified and plan updated.' : 'Payment status checked.');
+      } catch (error) {
+        showToast(error.message || 'Payment could not be verified yet.');
+      } finally {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    }
+
+
+    function openUsageDashboard() {
+      elements.usageBackdrop.classList.add('open');
+      refreshUsage();
+    }
+
+    function closeUsageDashboard() {
+      elements.usageBackdrop.classList.remove('open');
+    }
+
+    function openSidebar() {
+      elements.sidebar.classList.add('open');
+      elements.sidebarOverlay.classList.add('show');
+    }
+    function closeSidebarOnMobile() {
+      elements.sidebar.classList.remove('open');
+      elements.sidebarOverlay.classList.remove('show');
+    }
+
+    elements.authForm.addEventListener('submit', submitAuth);
+    elements.authSwitch.addEventListener('click', () => showAuth(authMode === 'login' ? 'register' : 'login'));
+    elements.logoutButton.addEventListener('click', signOut);
+    elements.chatForm.addEventListener('submit', submitMessage);
+    elements.attachImageButton.addEventListener('click', () => elements.imageFileInput.click());
+    elements.captureImageButton.addEventListener('click', () => elements.cameraFileInput.click());
+    elements.removePendingImage.addEventListener('click', clearPendingImage);
+    elements.generateImageButton.addEventListener('click', generateImage);
+    async function handleImageFileSelection(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const allowedTypes = ['image/png', 'image/jpeg', 'image/webp'];
+      if (!allowedTypes.includes(file.type)) {
+        clearPendingImage();
+        showToast('Choose a PNG, JPEG, or WebP image.');
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        clearPendingImage();
+        showToast('Images must be smaller than 5 MB.');
+        return;
+      }
+      try {
+        const dataUrl = await readFileAsDataUrl(file);
+        pendingImage = { file, dataUrl };
+        elements.pendingImageThumb.src = dataUrl;
+        elements.pendingImageName.textContent = file.name || 'Camera photo';
+        elements.pendingImagePreview.hidden = false;
+        updateSendState();
+      } catch (error) {
+        clearPendingImage();
+        showToast(error.message || 'Could not read that image.');
+      }
+    }
+    elements.imageFileInput.addEventListener('change', () => handleImageFileSelection(elements.imageFileInput));
+    elements.cameraFileInput.addEventListener('change', () => handleImageFileSelection(elements.cameraFileInput));
+    elements.messageInput.addEventListener('input', () => { resizeTextarea(); updateSendState(); });
+    elements.messageInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        submitMessage(event);
+      }
+    });
+    elements.newChatButton.addEventListener('click', startNewConversation);
+    elements.usageButton.addEventListener('click', openUsageDashboard);
+    elements.usageClose.addEventListener('click', closeUsageDashboard);
+    elements.usageDone.addEventListener('click', closeUsageDashboard);
+    elements.usageRefresh.addEventListener('click', refreshUsage);
+    document.getElementById('billingStart')?.addEventListener('click', startBillingCheckout);
+    document.getElementById('billingManage')?.addEventListener('click', manageBilling);
+    elements.usageBackdrop.addEventListener('click', (event) => {
+      if (event.target === elements.usageBackdrop) closeUsageDashboard();
+    });
+    elements.refreshHistory.addEventListener('click', () => loadConversations(elements.historySearch.value.trim()));
+    elements.historySearch.addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => loadConversations(elements.historySearch.value.trim()), 250);
+    });
+    elements.openSidebar.addEventListener('click', openSidebar);
+    elements.closeSidebar.addEventListener('click', closeSidebarOnMobile);
+    elements.sidebarOverlay.addEventListener('click', closeSidebarOnMobile);
+
+    elements.conversationMenu.addEventListener('click', (event) => {
+      const action = event.target.closest('button')?.dataset.action;
+      const sessionId = menuSessionId;
+      closeConversationMenu();
+      if (!action || !sessionId) return;
+      if (action === 'rename') renameConversation(sessionId);
+      if (action === 'delete') deleteConversation(sessionId);
+    });
+    document.addEventListener('click', (event) => {
+      if (!event.target.closest('#conversationMenu') && !event.target.closest('.conversation-menu')) closeConversationMenu();
+    });
+    window.addEventListener('resize', closeConversationMenu);
+
+    elements.modalCancel.addEventListener('click', () => closeModal(null));
+    elements.modalConfirm.addEventListener('click', () => {
+      const value = elements.modalInput.hidden ? true : elements.modalInput.value;
+      closeModal(value);
+    });
+    elements.modalBackdrop.addEventListener('click', (event) => {
+      if (event.target === elements.modalBackdrop) closeModal(null);
+    });
+    elements.modalInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') { event.preventDefault(); closeModal(elements.modalInput.value); }
+      if (event.key === 'Escape') closeModal(null);
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        closeConversationMenu();
+        if (elements.modalBackdrop.classList.contains('open')) closeModal(null);
+        closeUsageDashboard();
+        closeSidebarOnMobile();
+      }
+    });
+
+    async function initializeApp() {
+      try {
+        const auth = await apiRequest('/api/auth/me');
+        if (!auth.authenticated || !auth.user) {
+          showAuth('login');
+          return;
+        }
+        enterApp(auth.user);
+        await handlePaymentReturn();
+        await loadGreeting();
+        const savedSession = readSavedSession();
+        await loadConversations();
+        if (savedSession) {
+          const exists = conversations.some((item) => item.session_id === savedSession);
+          if (exists) await openConversation(savedSession);
+          else { saveSession(null); showWelcome(); }
+        } else { showWelcome(); }
+      } catch (error) {
+        if (String(error.message || '').toLowerCase().includes('sign in')) {
+          showAuth('login');
+        } else {
+          showAuth('login');
+          elements.authError.textContent = 'Could not connect to cruzAI. Check that the server is running, then sign in again.';
+        }
+      }
+    }
+
+    initializeApp();
+  </script>
+</body>
+</html>

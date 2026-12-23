@@ -1,0 +1,85 @@
+CRUZAI 1.3.1 — LOCAL REVIEW AND TEST REPORT
+===========================================
+
+Review scope
+------------
+The reviewed package contains the FastAPI backend, browser frontend, local
+configuration example, and installation guide. It retains the existing chat,
+conversation history, greeting/name recognition, social-media specialist,
+Tavily search/citations, Cloudflare chat, image upload/understanding,
+generation/editing, usage dashboard, account separation, administrator tools,
+and billing flows.
+
+Automated checks completed
+--------------------------
+1. Python syntax compilation: PASS.
+2. Frontend JavaScript syntax check using the script extracted from the actual
+   packaged index.html: PASS.
+3. Account separation, first-admin setup, administrator individual quota
+   bypass, shared provider caps, normal-user plan quotas, local manual payment,
+   plan activation, duplicate-payment idempotency, administrator permissions,
+   and persistent SQLite rate limiting: PASS.
+4. Production administrator bootstrap protection, Secure/HttpOnly cookie
+   attributes, local fake-payment endpoint disabled in production, and local
+   server live-key guard: PASS.
+5. Paystack webhook route authentication bypass, timestamped HMAC signature
+   validation, and duplicate event handling: PASS.
+6. Search-quality assessment: weak evidence triggers one advanced retry;
+   sufficiently strong basic evidence avoids the extra retry; age-related
+   question phrasing triggers live-search logic: PASS.
+7. Legacy database migration: existing conversation rows/messages preserved,
+   account ownership migration and unique conversation titles: PASS.
+8. Image validation: valid image accepted and corrupted image data rejected:
+   PASS.
+9. Paystack subscription webhook ordering: subscription.create arriving before
+   charge.success, saved subscription-code recovery, paid-plan activation, and
+   cancellation-at-period-end state: PASS.
+10. Local automatic-payment simulation, duplicate checkout prevention, and
+    switching a simulated automatic subscription to manual: PASS.
+
+What these checks do NOT prove
+------------------------------
+- No real Tavily, Cloudflare, or Paystack requests were made by these tests.
+- No actual card payment, recurring debit, or live Paystack webhook delivery
+  was performed.
+- The new camera and native image-sharing controls passed JavaScript syntax
+  and markup checks, but have not been tested on a physical phone or across
+  browsers. Native file sharing depends on browser/device support.
+- Search-quality scoring is a heuristic. It can decide when to spend one
+  advanced search, but cannot guarantee that a source is authoritative or that
+  every factual answer is correct.
+- The app's usage counters are app-level request/point estimates, not exact
+  Cloudflare Neuron measurements or a guarantee of provider billing totals.
+
+Remaining before public deployment
+----------------------------------
+- Email verification, password recovery, and actual email notifications.
+- Production database/storage, backups and restore tests, HTTPS/reverse-proxy
+  configuration, trusted-host controls, monitoring, and secrets management.
+- A shared reservation-based quota system for high-concurrency or multi-host
+  deployments. SQLite usage checks are suitable for local testing and a
+  single-host trial, but concurrent requests can briefly race before successful
+  usage events are recorded.
+- Real Paystack test-mode end-to-end checkout and webhook testing, then a
+  separate production security review before live payments.
+
+This package is for local testing only. Do not expose it publicly.
+
+
+VERSION 1.3.1 FOLLOW-UP REVIEW
+------------------------------
+Additional checks for this update:
+- Backend administrator users endpoint now returns per-account usage aggregates, plan limits, remaining quotas, subscription summary, payment count, and conversation count.
+- The endpoint checks that the requesting account is active and has the administrator role before returning any user records.
+- Usage queries use SQLite date() boundaries for UTC day/month aggregation, compatible with both SQLite CURRENT_TIMESTAMP strings and ISO timestamp strings.
+- Frontend administrator panel renders account data through textContent/createElement (no account-provided HTML is injected).
+- Plan/pricing view is read-only for administrators; admin checkout remains unavailable by design.
+- Plan change controls remain available only for non-admin accounts and refresh the displayed figures after a successful change.
+- No database schema migration is required for these display additions. Existing usage_events, users, subscriptions, payments, conversations, and media are not rewritten.
+
+Verification in this build environment: Python syntax compilation, JavaScript syntax validation, SQLite aggregation query tests using temporary test data, and API permission/response-shape tests with an isolated temporary database. Live provider and Paystack transactions are not part of these local checks.
+
+
+FOLLOW-UP TEST SCOPE CLARIFICATION
+----------------------------------
+The v1.3.0 test results above are carried forward from the prior package report; the full suite was not rerun for this focused administrator-dashboard update. For v1.3.1, the checks rerun specifically were: Python syntax compilation; JavaScript syntax validation using Node.js on the actual HTML script; and isolated temporary-database integration checks for administrator-only access, per-account usage aggregates, mixed SQLite/ISO timestamps, exclusion of prior-month/prior-day events, unlimited administrator display, and expired-subscription refresh. All of those follow-up checks passed. No live provider/payment/browser/device tests are claimed. See CHANGELOG_1.3.1.txt for the full scope.

@@ -1,0 +1,6 @@
+# Direct third-party Python dependencies imported by cruzAI.py
+fastapi
+uvicorn
+python-dotenv
+pydantic
+Pillow

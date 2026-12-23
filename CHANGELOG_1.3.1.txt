@@ -1,0 +1,56 @@
+CRUZAI 1.3.1 — COMPLETE CHANGELOG
+================================
+
+A. NEW ADMINISTRATOR DASHBOARD DETAILS
+--------------------------------------
+1. Individual account usage
+   - Current UTC-month Tavily points used.
+   - Tavily search-operation count and extract-operation count.
+   - Current UTC-day successful Cloudflare AI request count.
+   - Current UTC-day successful image request count.
+   - Remaining per-plan allowances for ordinary accounts.
+   - Administrator usage is shown as actual usage with unlimited individual quotas.
+
+2. Account and subscription overview
+   - Account email, preferred name, role, active/disabled state and registration date.
+   - Conversation count and payment-record count.
+   - Subscription renewal mode, status and paid-through date when available.
+   - Expired paid subscriptions are refreshed before the administrator sees the account list, so an account that has not signed in recently is not shown as paid after its paid-through date.
+
+3. Plan management and pricing
+   - Existing Free/Starter/Pro plan selector remains available for non-admin accounts.
+   - The admin account itself is not offered a plan selector.
+   - Read-only Free, Starter and Pro pricing/allowance summary for the administrator.
+   - Current shared Tavily, Cloudflare request and image safety caps are displayed.
+   - No new administrator checkout/purchase flow is added; admin access remains unlimited at the individual quota level.
+
+B. USAGE-ACCOUNTING CORRECTION
+------------------------------
+- Monthly and daily aggregation now uses SQLite date() functions, which correctly handles both legacy CURRENT_TIMESTAMP strings and ISO-format timestamps in usage_events.
+- The same UTC month/day boundaries are used by quota enforcement, the user's own Usage dashboard and administrator per-account reports.
+- This prevents the first day of a month from being omitted when a row uses SQLite's space-separated CURRENT_TIMESTAMP format.
+
+C. EXISTING FEATURES RETAINED
+-----------------------------
+- Cloudflare Workers AI chat and Tavily web search with citations.
+- Basic-first search with quality evaluation and at most one advanced Tavily retry when evidence is weak.
+- Conversation history, titles, search, rename/delete and account ownership separation.
+- Greeting/name recognition and Social Media Specialist.
+- Image upload/understanding, image generation, image editing, camera capture, image download and native sharing where supported.
+- Multi-user registration/login, HttpOnly session cookies, password hashing and persistent SQLite login/registration throttling.
+- Admin-only account management, administrator unlimited individual quotas, shared provider caps and provider usage monitoring.
+- Free/Starter/Pro billing interface, manual/automatic renewal choices, local payment simulation, Paystack integration paths, payment history and webhook/idempotency protections.
+- Existing database, .env, media and logo are not replaced by installation.
+
+D. TESTS RUN FOR THIS FOLLOW-UP
+-------------------------------
+- Python backend syntax compilation: PASS.
+- JavaScript syntax validation using Node.js on the script extracted from the packaged index.html: PASS.
+- Isolated temporary-database API integration: PASS for admin-only authorization, per-user usage aggregation, mixed timestamp formats, exclusion of old-month/old-day events, unlimited admin limits, and expiry refresh.
+- The pre-existing v1.3.0 test report is retained for context. Its broader payment/security/search checks were not all repeated during this small administrator-dashboard follow-up.
+
+E. NOT CLAIMED AS TESTED
+------------------------
+- No real Paystack charge, recurring payment, live webhook delivery, or real Cloudflare/Tavily provider call was made.
+- No complete browser session or physical mobile-device camera/share test was performed.
+- The package remains for local testing only, not public deployment.
