@@ -1,82 +1,93 @@
 # cruzAI
 
-**An AI-powered personal assistant for research, productivity, and creativity.**
+**An AI-powered personal assistant for research, productivity, and creative tasks.**
 
-cruzAI is a web-based AI assistant designed to help users find information, explore ideas, understand complex topics, and generate or edit images.
+cruzAI is a web application that combines AI conversations, web search, source-backed research, image tools, and account-based usage management in one interface. This repository contains the application source code and supporting documentation.
 
 ## Features
 
-- **AI Conversations:** Ask questions and receive AI-generated responses powered by Cloudflare Workers AI.
-- **Web Search:** Retrieve information from the internet using Tavily.
-- **Research and Sources:** Present search results with source references and links.
-- **Conversation History:** Save, search, rename, reopen, and delete conversations.
-- **Image Generation:** Generate images using Cloudflare's image-generation models.
-- **Image Editing:** Upload and edit images.
-- **Image Understanding:** Upload images for AI-assisted analysis.
-- **Social Media Specialist:** Get assistance with social-media-related tasks.
-- **User Accounts:** Registration, login, and account-specific conversations.
-- **Subscription Management:** Free, Starter, and Pro plans with usage limits.
-- **Administrator Dashboard:** Manage accounts and monitor usage.
-- **Payment Integration:** Paystack integration paths for subscription payments.
-- **Responsive Interface:** A web interface designed for desktop and mobile browsers.
+- AI conversations powered by Cloudflare Workers AI.
+- Web search using Tavily, with source links in search-assisted responses.
+- Conversation history, including search, rename, reopen, and delete.
+- Image upload and AI-assisted image understanding.
+- Image generation and editing through configured Cloudflare models.
+- Social Media Specialist assistance.
+- User registration, login, and account-specific data.
+- Free, Starter, and Pro plan limits and subscription-management flows.
+- Administrator tools for account and usage review.
+- Paystack integration code for payment and subscription workflows.
+- Responsive browser-based interface.
 
-## Technology Stack
+## Technology
 
-- Python
-- FastAPI
+- Python and FastAPI
 - HTML, CSS, and JavaScript
 - SQLite
 - Cloudflare Workers AI
 - Tavily Search API
-- Paystack payment integration
+- Paystack integration
 
-## Project Structure
+## Repository contents
 
 ```text
 cruzAI/
 ├── cruzAI.py
 ├── website/
 │   ├── index.html
-│   └── logo.png
+│   └── logo.png  # Add the project logo asset here if it is not included
 ├── .env.example
+├── requirements.txt
 ├── README.md
 ├── README_FIRST.txt
 ├── CHANGELOG_1.3.1.txt
 └── LOCAL_TEST_REPORT.txt
 ```
 
-## Local Setup
+## Using the application
 
-1. Install Python and the required project dependencies.
-2. Clone this repository.
-3. Configure your environment variables using `.env.example` as a reference.
-4. Start the FastAPI application:
+When a public deployment is available, visitors will access cruzAI through its published website address. **A public GitHub repository is the source-code location; it is not itself a hosted instance of the application.** A public website URL will be added here after deployment.
 
-```bash
-python -m uvicorn cruzAI:app --host 127.0.0.1 --port 8001
-```
+## Run from source (local development)
 
-5. Open the following address in your browser:
+These instructions are for developers who want to run the source code on their own computer. They do not describe the public website address.
 
-```text
-http://127.0.0.1:8001
-```
+1. Install a supported Python version.
+2. Clone this repository and open its project directory.
+3. Create a virtual environment if desired, then install the listed dependencies:
 
-Keep your environment credentials private. Never upload your actual `.env` file or API keys to GitHub.
+   ```bash
+   python -m pip install -r requirements.txt
+   ```
 
-## Current Development Status
+4. Copy `.env.example` to `.env` and configure the required service credentials in the local `.env` file. Keep the real `.env` file out of version control.
+5. Start the development server from the project root:
 
-cruzAI is an actively developed project. Version 1.3.1 includes improvements to search quality, account management, usage monitoring, subscription handling, and security controls.
+   ```bash
+   python -m uvicorn cruzAI:app --host 127.0.0.1 --port 8001
+   ```
 
-The current release is intended for **local testing and demonstration**, not unrestricted public deployment.
+6. Open `http://127.0.0.1:8001` in a browser on the same computer.
 
-Real Paystack transactions, recurring billing, and live webhook delivery have not been fully tested. Additional production security, deployment, and infrastructure work is required before public launch.
+The local address above is only for local development. It is not the public deployment URL.
 
-## Acknowledgements
+## Configuration and security
 
-Built as an independent software development project, with the goal of making AI-powered research and productivity tools more accessible.
+The application uses environment variables for service credentials and deployment settings. Each developer or deployment operator must provide their own valid credentials through a private environment configuration. **Do not commit `.env` files, API keys, webhook secrets, passwords, database files containing user information, or other private credentials to this repository.** The `.env.example` file is a configuration template and does not contain the operator's private credentials.
 
----
+## Development status and testing
 
-**Project:** cruzAI  
+This repository contains version 1.3.1, a local-testing release. Automated checks documented in `LOCAL_TEST_REPORT.txt` include Python syntax compilation, frontend JavaScript syntax validation, and isolated tests of selected account, usage, subscription, and security behaviours. The report also describes checks that were not performed.
+
+This release has **not** been certified or fully tested for unrestricted public production use. Real Paystack transactions, recurring charges, and live webhook delivery were not tested. Production deployment still requires the security, infrastructure, backup, monitoring, email-verification, password-recovery, and concurrency work described in `LOCAL_TEST_REPORT.txt`. Review that report before deploying.
+
+## Project documents
+
+- `README_FIRST.txt` — local update and testing instructions for the supplied release.
+- `CHANGELOG_1.3.1.txt` — changes included in version 1.3.1.
+- `LOCAL_TEST_REPORT.txt` — verification scope, results, and remaining limitations.
+- `requirements.txt` — direct third-party Python dependencies imported by the backend.
+
+## Project
+
+**Name:** cruzAI  
 **Version:** 1.3.1
