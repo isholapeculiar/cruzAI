@@ -34,7 +34,7 @@ cruzAI/
 ├── cruzAI.py
 ├── website/
 │   ├── index.html
-│   └── logo.png  # Add the project logo asset here if it is not included
+│   └── logo.png  
 ├── .env.example
 ├── requirements.txt
 ├── README.md
